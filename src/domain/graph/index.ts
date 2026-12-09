@@ -8,3 +8,6 @@ export type {
   TaskNode,
 } from './types';
 export { buildGraph, isIncomplete } from './build';
+export { stronglyConnectedComponents } from './scc';
+export { findCycles, activeCycleMembers } from './cycles';
+export type { Cycle } from './cycles';
