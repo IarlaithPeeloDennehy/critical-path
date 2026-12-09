@@ -13,3 +13,5 @@ export { findCycles, activeCycleMembers } from './cycles';
 export type { Cycle } from './cycles';
 export { blockingStates, deadlockedTasks } from './blocking';
 export type { BlockingState } from './blocking';
+export { criticalPath } from './critical-path';
+export type { CriticalPath, CriticalPathOptions } from './critical-path';

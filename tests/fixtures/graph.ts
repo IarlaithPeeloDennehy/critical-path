@@ -8,7 +8,12 @@ import type { DependencyGraph, ExternalTaskInput, TaskInput } from '@/domain/gra
  */
 export function g(
   spec: Record<string, string[]>,
-  opts: { done?: string[]; unknown?: string[]; external?: string[] } = {},
+  opts: {
+    done?: string[];
+    unknown?: string[];
+    external?: string[];
+    due?: Record<string, string>;
+  } = {},
 ): DependencyGraph {
   const done = new Set(opts.done ?? []);
   const dependents = new Map<string, string[]>();
@@ -25,11 +30,15 @@ export function g(
     dependsOn,
     dependedOnBy: dependents.get(id) ?? [],
     isMilestone: false,
+    ...(opts.due?.[id] !== undefined && { dueOn: opts.due[id] }),
   }));
   const externals: ExternalTaskInput[] = [
-    ...(opts.external ?? []).map(
-      (id): ExternalTaskInput => ({ id, status: 'resolved', name: id, completed: done.has(id) }),
-    ),
+    ...(opts.external ?? []).map((id): ExternalTaskInput => ({
+      id,
+      status: 'resolved',
+      name: id,
+      completed: done.has(id),
+    })),
     ...(opts.unknown ?? []).map((id): ExternalTaskInput => ({ id, status: 'inaccessible' })),
   ];
   return buildGraph(tasks, externals);
