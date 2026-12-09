@@ -17,6 +17,8 @@ interface TaskTableProps {
   rows: TaskRow[];
   selectedId: TaskId | null;
   onSelect: (id: TaskId) => void;
+  filter: Filter;
+  onFilterChange: (filter: Filter) => void;
 }
 
 const FILTERS: Array<{ value: Filter; label: string }> = [
@@ -72,10 +74,8 @@ const none = (
   </>
 );
 
-export function TaskTable({ rows, selectedId, onSelect }: TaskTableProps) {
-  const [filter, setFilter] = useState<Filter>('all');
+export function TaskTable({ rows, selectedId, onSelect, filter, onFilterChange }: TaskTableProps) {
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir } | null>(null);
-  const [lastSelected, setLastSelected] = useState(selectedId);
 
   const rowsById = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows]);
   const filtered = useMemo(() => filterRows(rows, filter), [rows, filter]);
@@ -83,12 +83,6 @@ export function TaskTable({ rows, selectedId, onSelect }: TaskTableProps) {
     () => (sort ? sortedByOrigin(filtered, sort.key, sort.dir) : filtered),
     [filtered, sort],
   );
-
-  // A newly selected task that the current filter hides would have no row to highlight.
-  if (selectedId !== lastSelected) {
-    setLastSelected(selectedId);
-    if (selectedId !== null && !filtered.some((r) => r.id === selectedId)) setFilter('all');
-  }
 
   const toggleSort = (key: SortKey) =>
     setSort((current) => {
@@ -118,7 +112,7 @@ export function TaskTable({ rows, selectedId, onSelect }: TaskTableProps) {
             key={value}
             type="button"
             aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
+            onClick={() => onFilterChange(value)}
             className={`rounded-md border px-3 py-1 text-sm ${focusRing} ${
               filter === value
                 ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
@@ -166,7 +160,7 @@ export function TaskTable({ rows, selectedId, onSelect }: TaskTableProps) {
                 <tr
                   key={row.id}
                   id={`task-${row.id}`}
-                  aria-selected={selected || undefined}
+                  aria-current={selected ? 'true' : undefined}
                   className={`scroll-mt-16 align-top ${
                     selected ? 'bg-blue-50 shadow-[inset_4px_0_0_#2563eb] dark:bg-blue-950/60' : ''
                   }`}
@@ -179,6 +173,7 @@ export function TaskTable({ rows, selectedId, onSelect }: TaskTableProps) {
                     >
                       {displayName(row)}
                     </button>
+                    {selected && <span className="sr-only"> (selected)</span>}
                     <TaskMeta row={row} />
                   </th>
                   <td className="px-3 py-2">

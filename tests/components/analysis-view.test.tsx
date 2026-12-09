@@ -74,7 +74,7 @@ test('following a critical path link selects the task and shows the list', async
   await user.click(first);
   expect(screen.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'true');
   const target = document.getElementById(first.getAttribute('href')!.slice(1))!;
-  expect(target).toHaveAttribute('aria-selected', 'true');
+  expect(target).toHaveAttribute('aria-current', 'true');
 });
 
 test('empty project shows the empty state and no table', () => {
@@ -99,4 +99,22 @@ test('links to Asana only when the project has a url', () => {
     'href',
     'https://app.asana.com/0/1/1',
   );
+});
+
+test('following a link to the already-selected task reveals it even when the filter hides it', async () => {
+  const user = userEvent.setup();
+  render(<AnalysisView {...loadDemo()} />);
+  const firstOnPath = within(screen.getByRole('region', { name: 'Critical path' })).getAllByRole(
+    'link',
+  )[0];
+  const rowId = firstOnPath.getAttribute('href')!.slice(1);
+  const name = firstOnPath.textContent!;
+
+  await user.click(within(document.getElementById(rowId)!).getByRole('button', { name }));
+  await user.click(screen.getByRole('button', { name: 'In cycle' }));
+  expect(document.getElementById(rowId)).toBeNull();
+
+  await user.click(firstOnPath);
+  expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+  expect(document.getElementById(rowId)).toHaveAttribute('aria-current', 'true');
 });

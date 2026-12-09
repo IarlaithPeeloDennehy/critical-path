@@ -17,6 +17,7 @@ import { CyclesSummary } from '@/components/summary/cycles-summary';
 import { DiagnosticsSummary } from '@/components/summary/diagnostics-summary';
 import { SummaryStats } from '@/components/summary/summary-stats';
 import { focusRing } from '@/components/task-link';
+import { filterRows, type Filter } from '@/components/task-table/sort-filter';
 import { TaskTable } from '@/components/task-table/task-table';
 
 const DependencyGraph = dynamic(
@@ -38,6 +39,9 @@ interface Props {
 export function AnalysisView({ project, analysis }: Props) {
   const [selectedId, setSelectedId] = useState<TaskId | null>(null);
   const [tab, setTab] = useState<Tab>('list');
+  const [filter, setFilter] = useState<Filter>('all');
+  // Bumped on every selection so re-selecting the same task still reveals its row.
+  const [revealTick, setRevealTick] = useState(0);
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ list: null, graph: null });
   const baseId = useId();
   const rowsById = useMemo(() => new Map(analysis.tasks.map((t) => [t.id, t])), [analysis.tasks]);
@@ -47,13 +51,26 @@ export function AnalysisView({ project, analysis }: Props) {
     if (selectedId !== null && tab === 'list') {
       document.getElementById(`task-${selectedId}`)?.scrollIntoView?.({ block: 'nearest' });
     }
-  }, [selectedId, tab]);
+  }, [selectedId, tab, revealTick]);
+
+  // Every selection goes through here, so a row hidden by the filter is always brought back.
+  const select = useCallback(
+    (id: TaskId) => {
+      setSelectedId(id);
+      setRevealTick((n) => n + 1);
+      if (!filterRows(analysis.tasks, filter).some((r) => r.id === id)) setFilter('all');
+    },
+    [analysis.tasks, filter],
+  );
 
   // Summary links point at list rows, so following one shows the list.
-  const selectFromSummary = useCallback((id: TaskId) => {
-    setSelectedId(id);
-    setTab('list');
-  }, []);
+  const selectFromSummary = useCallback(
+    (id: TaskId) => {
+      select(id);
+      setTab('list');
+    },
+    [select],
+  );
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const index = TABS.findIndex((t) => t.value === tab);
@@ -156,7 +173,13 @@ export function AnalysisView({ project, analysis }: Props) {
               hidden={tab !== 'list'}
               className="pt-4"
             >
-              <TaskTable rows={analysis.tasks} selectedId={selectedId} onSelect={setSelectedId} />
+              <TaskTable
+                rows={analysis.tasks}
+                selectedId={selectedId}
+                onSelect={select}
+                filter={filter}
+                onFilterChange={setFilter}
+              />
             </div>
             <div
               role="tabpanel"

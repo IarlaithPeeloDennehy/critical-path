@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+import { useState } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TaskTable } from '@/components/task-table/task-table';
+import type { Filter } from '@/components/task-table/sort-filter';
 import { row } from './rows';
 
 const rows = [
@@ -24,8 +26,21 @@ const bodyNames = () =>
     .slice(1)
     .map((r) => within(r).getAllByRole('button')[0].textContent);
 
-const renderTable = (props: Partial<Parameters<typeof TaskTable>[0]> = {}) =>
-  render(<TaskTable rows={rows} selectedId={null} onSelect={() => {}} {...props} />);
+type Props = Partial<Parameters<typeof TaskTable>[0]>;
+function Harness(props: Props) {
+  const [filter, setFilter] = useState<Filter>('all');
+  return (
+    <TaskTable
+      rows={rows}
+      selectedId={null}
+      onSelect={() => {}}
+      {...props}
+      filter={filter}
+      onFilterChange={setFilter}
+    />
+  );
+}
+const renderTable = (props: Props = {}) => render(<Harness {...props} />);
 
 test('clicking a column header sorts and updates aria-sort', async () => {
   const user = userEvent.setup();
@@ -74,10 +89,16 @@ test('completed dependencies carry a text "done" marker', () => {
   expect(alpha).not.toHaveTextContent('done');
 });
 
-test('the selected row is marked with aria-selected', () => {
+test('the selected row is announced with hidden text and aria-current', () => {
   renderTable({ selectedId: 'b' });
-  expect(document.getElementById('task-b')).toHaveAttribute('aria-selected', 'true');
-  expect(document.getElementById('task-a')).not.toHaveAttribute('aria-selected', 'true');
+  const selected = document.getElementById('task-b')!;
+  expect(selected).toHaveAttribute('aria-current', 'true');
+  expect(selected).not.toHaveAttribute('aria-selected');
+  expect(within(selected).getByText('(selected)')).toBeInTheDocument();
+  expect(document.getElementById('task-a')).not.toHaveAttribute('aria-current');
+  expect(
+    within(document.getElementById('task-a')!).queryByText('(selected)'),
+  ).not.toBeInTheDocument();
 });
 
 test('clicking a task name selects it', async () => {
@@ -107,15 +128,6 @@ test('a filter with no matches says so instead of showing an empty table body', 
   renderTable();
   await user.click(screen.getByRole('button', { name: 'Orphans' }));
   expect(screen.getByText('No tasks match this filter.')).toBeInTheDocument();
-});
-
-test('selecting a task hidden by the filter resets the filter to All', async () => {
-  const user = userEvent.setup();
-  const { rerender } = renderTable();
-  await user.click(screen.getByRole('button', { name: 'Critical path' }));
-  rerender(<TaskTable rows={rows} selectedId="a" onSelect={() => {}} />);
-  expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
-  expect(document.getElementById('task-a')).toBeInTheDocument();
 });
 
 test('keyboard: Tab reaches filter buttons, header buttons, then names and links in order', async () => {
