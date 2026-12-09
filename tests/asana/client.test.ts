@@ -150,3 +150,30 @@ describe('mapErrorResponse', () => {
     expect(mapErrorResponse(429, undefined, '3')).toEqual({ kind: 'rate_limited', retryAfterSeconds: 3 });
   });
 });
+
+test('mixed 500/429 sequence: transient and rate-limit budgets are independent', async () => {
+  const { client, sleeps, fetch } = setup(
+    [{ status: 500 }, { status: 429, headers: { 'retry-after': '1' } }, { status: 500 },
+      { status: 429, headers: { 'retry-after': '1' } }, { status: 500 }],
+    () => 0.5,
+  );
+  const r = await client.get('/projects/1', {}, schema);
+  expect(r).toEqual({ ok: false, error: { kind: 'upstream', status: 500 } });
+  expect(fetch.calls.length).toBe(5);
+  expect(sleeps).toEqual([500 + 125, 1000, 1000 + 125, 1000]);
+});
+
+test('a timeout (TimeoutError) is retried as a network error and ends as network', async () => {
+  const timeout = () => new DOMException('timed out', 'TimeoutError');
+  const { client, fetch, sleeps } = setup([timeout(), timeout(), timeout()]);
+  const r = await client.get('/projects/1', {}, schema);
+  expect(r).toEqual({ ok: false, error: { kind: 'network', cause: 'timed out' } });
+  expect(fetch.calls.length).toBe(3);
+  expect(sleeps).toEqual([500, 1000]);
+});
+
+test('a path containing a query string is a programming error and throws', () => {
+  const { client, fetch } = setup([project]);
+  expect(() => client.get('/projects/1?offset=abc', {}, schema)).toThrow(/query string/);
+  expect(fetch.calls.length).toBe(0);
+});

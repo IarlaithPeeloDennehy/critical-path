@@ -41,7 +41,7 @@ export function createAsanaClient(options: AsanaClientOptions): AsanaClient {
 
   const backoff = (attempt: number) => BACKOFF_BASE_MS * 2 ** attempt + random() * JITTER_MS;
 
-  async function get<T>(
+  async function execute<T>(
     path: string,
     query: Record<string, string>,
     schema: z.ZodType<T>,
@@ -91,6 +91,16 @@ export function createAsanaClient(options: AsanaClientOptions): AsanaClient {
       }
       return err(mapped);
     }
+  }
+
+  function get<T>(
+    path: string,
+    query: Record<string, string>,
+    schema: z.ZodType<T>,
+  ): Promise<Result<T, AsanaError>> {
+    // Programming error, not a runtime condition: pass query parameters (including paging offsets) via `query`.
+    if (path.includes('?')) throw new Error('AsanaClient.get: path must not contain a query string');
+    return execute(path, query, schema);
   }
 
   return { get };
