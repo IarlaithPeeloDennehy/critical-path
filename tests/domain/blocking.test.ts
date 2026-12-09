@@ -50,12 +50,21 @@ test('task downstream of an inactive cycle is not deadlocked', () => {
   expect(deadlockedTasks(graph).size).toBe(0);
 });
 
-test('completed tasks are complete even inside a cycle', () => {
+test('a completed task downstream of a cycle is complete, not deadlocked', () => {
   const graph = g({ A: ['C'], B: ['A'], C: ['B'], D: ['C'] }, { done: ['D'] });
   const s = blockingStates(graph);
   expect(s.get('D')).toEqual({ kind: 'complete' });
   expect(s.get('A')).toEqual({ kind: 'deadlocked' });
   expect(deadlockedTasks(graph)).toEqual(new Set(['A', 'B', 'C']));
+});
+
+test('completing one member of a 3-cycle breaks the deadlock', () => {
+  const graph = g({ A: ['C'], B: ['A'], C: ['B'] }, { done: ['A'] });
+  const s = blockingStates(graph);
+  expect(s.get('A')).toEqual({ kind: 'complete' });
+  expect(s.get('B')).not.toEqual({ kind: 'deadlocked' });
+  expect(s.get('C')).not.toEqual({ kind: 'deadlocked' });
+  expect(deadlockedTasks(graph).size).toBe(0);
 });
 
 test('deadlock does not propagate through a completed task', () => {
