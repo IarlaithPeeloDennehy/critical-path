@@ -1,4 +1,4 @@
-import { isIncomplete } from './build';
+import { incompleteIds } from './build';
 import { stronglyConnectedComponents } from './scc';
 import type { DependencyGraph, TaskId } from './types';
 
@@ -50,8 +50,7 @@ function shortestLoop(graph: DependencyGraph, component: readonly TaskId[], star
 
 export function findCycles(graph: DependencyGraph): Cycle[] {
   const allIds = [...graph.nodes.keys()];
-  const incompleteIds = allIds.filter((id) => isIncomplete(graph.nodes.get(id)!));
-  const activeComponents = cyclicComponents(graph, incompleteIds);
+  const activeComponents = cyclicComponents(graph, incompleteIds(graph));
 
   return cyclicComponents(graph, allIds)
     .map((members): Cycle => {
@@ -67,6 +66,5 @@ export function findCycles(graph: DependencyGraph): Cycle[] {
 }
 
 export function activeCycleMembers(graph: DependencyGraph): Set<TaskId> {
-  const incompleteIds = [...graph.nodes.keys()].filter((id) => isIncomplete(graph.nodes.get(id)!));
-  return new Set(cyclicComponents(graph, incompleteIds).flat());
+  return new Set(cyclicComponents(graph, incompleteIds(graph)).flat());
 }

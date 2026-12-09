@@ -1,4 +1,4 @@
-import { activeCycleMembers, findCycles } from '@/domain/graph';
+import { activeCycleMembers, buildGraph, findCycles } from '@/domain/graph';
 import type { DependencyGraph } from '@/domain/graph';
 import { g } from '../fixtures/graph';
 
@@ -100,4 +100,25 @@ test('results are sorted and deterministic across input orderings', () => {
   const b = g({ E: ['E'], A: ['B'], B: ['A'], C: ['D'], D: ['C'] });
   expect(findCycles(a)).toEqual(findCycles(b));
   expect(findCycles(a).map((c) => c.id)).toEqual(['A|B', 'C|D', 'E']);
+});
+
+test('cycle through an inaccessible (unknown-completion) node stays active', () => {
+  const task = (id: string, dependsOn: string[], dependedOnBy: string[]) => ({
+    id,
+    name: id,
+    completed: false,
+    dependsOn,
+    dependedOnBy,
+    isMilestone: false,
+  });
+  const graph = buildGraph(
+    [task('A', ['X'], ['B']), task('B', ['A'], ['X'])],
+    [{ id: 'X', status: 'inaccessible' }],
+  );
+  // A blocks B blocks X blocks A
+  expect(graph.nodes.get('X')!.completed).toBe('unknown');
+  const cycles = findCycles(graph);
+  expect(cycles).toHaveLength(1);
+  expect(cycles[0].members).toEqual(['A', 'B', 'X']);
+  expect(cycles[0].active).toBe(true);
 });

@@ -43,3 +43,11 @@ test('separates distinct components and singletons', () => {
 test('empty input gives no components', () => {
   expect(stronglyConnectedComponents([], () => [])).toEqual([]);
 });
+
+test('cross edge into an already-finished component keeps singletons', () => {
+  const components = stronglyConnectedComponents(
+    ['A', 'B', 'C'],
+    fromEdges({ A: ['C'], B: ['C'] }),
+  );
+  expect(components.map((c) => c.join(',')).sort()).toEqual(['A', 'B', 'C']);
+});

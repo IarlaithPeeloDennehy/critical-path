@@ -11,6 +11,10 @@ export function isIncomplete(node: TaskNode): boolean {
   return node.completed !== true;
 }
 
+export function incompleteIds(graph: DependencyGraph): TaskId[] {
+  return [...graph.nodes.values()].filter(isIncomplete).map((node) => node.id);
+}
+
 interface EdgeSeen {
   blocker: TaskId;
   blocked: TaskId;
