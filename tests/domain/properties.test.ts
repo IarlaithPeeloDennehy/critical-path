@@ -18,7 +18,7 @@ const graphArb = fc.integer({ min: 0, max: 8 }).chain((n) =>
       const ids = Array.from({ length: n }, (_, i) => `t${i}`);
       const spec: Record<string, string[]> = {};
       ids.forEach((id, i) => {
-        spec[id] = ids.filter((_, j) => j !== i && rolls[i][j] < 0.3);
+        spec[id] = ids.filter((_, j) => rolls[i][j] < 0.3);
       });
       return g(spec, { done: ids.filter((_, i) => done[i]) });
     }),
@@ -66,7 +66,7 @@ test('critical path is a valid path in the incomplete subgraph', () => {
   );
 });
 
-test('critical path length equals brute-force longest path when acyclic', () => {
+test('critical path length equals brute-force longest path over incomplete, non-deadlocked tasks', () => {
   fc.assert(
     fc.property(graphArb, (graph) => {
       const ok = inScope(graph);
