@@ -39,8 +39,13 @@ export async function paginate<T>(
         }
         return err(result.error);
       }
-      items.push(...result.value.data);
-      offset = result.value.next_page?.offset;
+      const { data, next_page } = result.value;
+      const nextOffset = next_page?.offset;
+      if (nextOffset !== undefined && (data.length === 0 || nextOffset === offset)) {
+        return err({ kind: 'upstream', status: 200, message: 'pagination did not advance' });
+      }
+      items.push(...data);
+      offset = nextOffset;
     } while (offset !== undefined);
 
     if (!expired) return ok(items);

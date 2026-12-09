@@ -71,3 +71,17 @@ test('a 400 that is not about the offset is not restarted', async () => {
   expect(r.ok).toBe(false);
   expect(fetch.calls.length).toBe(1);
 });
+
+test('a repeated next_page offset stops with a pagination error', async () => {
+  const { client, fetch } = setup([{ status: 200, body: page1 }, { status: 200, body: page1 }]);
+  const r = await paginate(client, PATH, {}, AsanaTaskSchema);
+  expect(r).toEqual({ ok: false, error: { kind: 'upstream', status: 200, message: 'pagination did not advance' } });
+  expect(fetch.calls.length).toBe(2);
+});
+
+test('an empty page with a next_page stops with a pagination error', async () => {
+  const { client, fetch } = setup([{ status: 200, body: { data: [], next_page: { offset: 'abc' } } }]);
+  const r = await paginate(client, PATH, {}, AsanaTaskSchema);
+  expect(r).toEqual({ ok: false, error: { kind: 'upstream', status: 200, message: 'pagination did not advance' } });
+  expect(fetch.calls.length).toBe(1);
+});
