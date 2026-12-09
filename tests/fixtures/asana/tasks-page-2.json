@@ -1,0 +1,17 @@
+{
+  "data": [
+    {
+      "gid": "1999000000000103",
+      "name": "Publish",
+      "completed": true,
+      "dependencies": [],
+      "dependents": [],
+      "due_on": null,
+      "start_on": "2026-01-20",
+      "resource_subtype": "default_task",
+      "permalink_url": "https://app.asana.com/0/1999000000000001/1999000000000103",
+      "assignee": null
+    }
+  ],
+  "next_page": null
+}

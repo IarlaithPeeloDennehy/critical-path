@@ -1,0 +1,48 @@
+{
+  "data": [
+    {
+      "gid": "1999000000000101",
+      "name": "Draft spec",
+      "completed": false,
+      "dependencies": [],
+      "dependents": [
+        {
+          "gid": "1999000000000102"
+        }
+      ],
+      "due_on": "2026-01-15",
+      "start_on": null,
+      "resource_subtype": "default_task",
+      "permalink_url": "https://app.asana.com/0/1999000000000001/1999000000000101",
+      "assignee": {
+        "gid": "1999000000000901",
+        "name": "Sample Person"
+      }
+    },
+    {
+      "gid": "1999000000000102",
+      "name": "Review spec",
+      "completed": false,
+      "dependencies": [
+        {
+          "gid": "1999000000000101"
+        }
+      ],
+      "dependents": [
+        {
+          "gid": "1999000000000201"
+        }
+      ],
+      "due_on": null,
+      "start_on": null,
+      "resource_subtype": "default_task",
+      "permalink_url": "https://app.asana.com/0/1999000000000001/1999000000000102",
+      "assignee": null
+    }
+  ],
+  "next_page": {
+    "offset": "eyJmYWtlIjoib2Zmc2V0LTEifQ",
+    "path": "/projects/1999000000000001/tasks?limit=100&offset=eyJmYWtlIjoib2Zmc2V0LTEifQ",
+    "uri": "https://app.asana.com/api/1.0/projects/1999000000000001/tasks?limit=100&offset=eyJmYWtlIjoib2Zmc2V0LTEifQ"
+  }
+}
