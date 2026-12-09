@@ -11,3 +11,5 @@ export { buildGraph, isIncomplete, incompleteIds } from './build';
 export { stronglyConnectedComponents } from './scc';
 export { findCycles, activeCycleMembers } from './cycles';
 export type { Cycle } from './cycles';
+export { blockingStates, deadlockedTasks } from './blocking';
+export type { BlockingState } from './blocking';
