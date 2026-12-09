@@ -13,6 +13,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.{ts,tsx}'],
+    // Timing tests run separately (npm run test:perf) so parallel files can't make them flaky.
+    exclude: ['tests/perf/**', 'node_modules/**'],
     setupFiles: ['tests/setup-dom.ts'],
     globals: true,
   },

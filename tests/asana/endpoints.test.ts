@@ -10,24 +10,48 @@ function mk(fetch: typeof globalThis.fetch) {
 const gidOf = (url: string) => /\/tasks\/(\d+)/.exec(url)![1];
 
 test('getProject requests name and permalink_url', async () => {
-  const fetch = fakeFetch([{ status: 200, body: { data: { gid: '1999000000000001', name: 'Sample', permalink_url: 'https://x' } } }]);
+  const fetch = fakeFetch([
+    {
+      status: 200,
+      body: { data: { gid: '1999000000000001', name: 'Sample', permalink_url: 'https://x' } },
+    },
+  ]);
   const r = await getProject(mk(fetch), '1999000000000001');
-  expect(r).toEqual({ ok: true, value: { gid: '1999000000000001', name: 'Sample', permalink_url: 'https://x' } });
-  expect(fetch.calls[0].url).toBe('https://app.asana.com/api/1.0/projects/1999000000000001?opt_fields=name%2Cpermalink_url');
+  expect(r).toEqual({
+    ok: true,
+    value: { gid: '1999000000000001', name: 'Sample', permalink_url: 'https://x' },
+  });
+  expect(fetch.calls[0].url).toBe(
+    'https://app.asana.com/api/1.0/projects/1999000000000001?opt_fields=name%2Cpermalink_url',
+  );
 });
 
 test('getTasksByGid: 404 and 403 become inaccessible, order preserved', async () => {
-  const fetch = fakeFetch([{ status: 200, body: external }, { status: 404 }, { status: 403 }] as FakeResponse[]);
-  const r = await getTasksByGid(mk(fetch), ['1999000000000201', '1999000000000202', '1999000000000203'], { concurrency: 1 });
+  const fetch = fakeFetch([
+    { status: 200, body: external },
+    { status: 404 },
+    { status: 403 },
+  ] as FakeResponse[]);
+  const r = await getTasksByGid(
+    mk(fetch),
+    ['1999000000000201', '1999000000000202', '1999000000000203'],
+    { concurrency: 1 },
+  );
   expect(r).toEqual({
     ok: true,
     value: [
-      { gid: '1999000000000201', status: 'resolved', task: expect.objectContaining({ name: 'External dependency' }) },
+      {
+        gid: '1999000000000201',
+        status: 'resolved',
+        task: expect.objectContaining({ name: 'External dependency' }),
+      },
       { gid: '1999000000000202', status: 'inaccessible' },
       { gid: '1999000000000203', status: 'inaccessible' },
     ],
   });
-  expect(new URL(fetch.calls[0].url).searchParams.get('opt_fields')).toBe('name,completed,permalink_url,due_on');
+  expect(new URL(fetch.calls[0].url).searchParams.get('opt_fields')).toBe(
+    'name,completed,permalink_url,due_on',
+  );
 });
 
 test('getTasksByGid: never more than 5 requests in flight', async () => {
@@ -40,7 +64,9 @@ test('getTasksByGid: never more than 5 requests in flight', async () => {
     await new Promise<void>((resolve) => pending.push(resolve));
     inFlight--;
     const gid = gidOf(String(input));
-    return new Response(JSON.stringify({ data: { gid, name: `T${gid}`, completed: false } }), { status: 200 });
+    return new Response(JSON.stringify({ data: { gid, name: `T${gid}`, completed: false } }), {
+      status: 200,
+    });
   }) as typeof globalThis.fetch;
   const gids = Array.from({ length: 12 }, (_, i) => String(1999000000000300 + i));
   const done = getTasksByGid(mk(fetch), gids);
@@ -55,11 +81,16 @@ test('getTasksByGid: never more than 5 requests in flight', async () => {
 });
 
 test('getTasksByGid: beyond max become not_fetched without requests', async () => {
-  const fetch = fakeFetch([{ status: 200, body: external }, { status: 200, body: external }]);
+  const fetch = fakeFetch([
+    { status: 200, body: external },
+    { status: 200, body: external },
+  ]);
   const r = await getTasksByGid(mk(fetch), ['a1', 'a2', 'a3'], { max: 2 });
   expect(fetch.calls.length).toBe(2);
   expect(r.ok && r.value.map((l) => [l.gid, l.status])).toEqual([
-    ['a1', 'resolved'], ['a2', 'resolved'], ['a3', 'not_fetched'],
+    ['a1', 'resolved'],
+    ['a2', 'resolved'],
+    ['a3', 'not_fetched'],
   ]);
 });
 

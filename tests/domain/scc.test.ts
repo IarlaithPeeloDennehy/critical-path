@@ -22,12 +22,18 @@ test('10 000-node ring is a single component', () => {
 });
 
 test('ignores successors outside the given node set', () => {
-  const components = stronglyConnectedComponents(['A', 'B'], fromEdges({ A: ['B', 'X'], B: ['A', 'X'], X: ['A'] }));
+  const components = stronglyConnectedComponents(
+    ['A', 'B'],
+    fromEdges({ A: ['B', 'X'], B: ['A', 'X'], X: ['A'] }),
+  );
   expect(components).toEqual([['A', 'B']]);
 });
 
 test('components are sorted by id internally', () => {
-  const components = stronglyConnectedComponents(['C', 'A', 'B'], fromEdges({ C: ['A'], A: ['B'], B: ['C'] }));
+  const components = stronglyConnectedComponents(
+    ['C', 'A', 'B'],
+    fromEdges({ C: ['A'], A: ['B'], B: ['C'] }),
+  );
   expect(components).toEqual([['A', 'B', 'C']]);
 });
 

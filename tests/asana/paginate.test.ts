@@ -12,13 +12,23 @@ function setup(responses: Array<FakeResponse | Error>) {
   return { client, fetch };
 }
 
-const expiredOffset: FakeResponse = { status: 400, body: { errors: [{ message: 'offset: Your pagination token has expired' }] } };
+const expiredOffset: FakeResponse = {
+  status: 400,
+  body: { errors: [{ message: 'offset: Your pagination token has expired' }] },
+};
 const PATH = '/projects/1999000000000001/tasks';
 
 test('follows next_page.offset across two pages and concatenates', async () => {
-  const { client, fetch } = setup([{ status: 200, body: page1 }, { status: 200, body: page2 }]);
+  const { client, fetch } = setup([
+    { status: 200, body: page1 },
+    { status: 200, body: page2 },
+  ]);
   const r = await paginate(client, PATH, {}, AsanaTaskSchema);
-  expect(r.ok && r.value.map((t) => t.gid)).toEqual(['1999000000000101', '1999000000000102', '1999000000000103']);
+  expect(r.ok && r.value.map((t) => t.gid)).toEqual([
+    '1999000000000101',
+    '1999000000000102',
+    '1999000000000103',
+  ]);
   expect(fetch.calls.length).toBe(2);
   expect(new URL(fetch.calls[0].url).searchParams.has('offset')).toBe(false);
   expect(new URL(fetch.calls[1].url).searchParams.get('offset')).toBe(page1.next_page.offset);
@@ -39,7 +49,10 @@ test('sends limit=100 and the task opt_fields', async () => {
 
 test('restarts once on an expired offset, then succeeds', async () => {
   const { client, fetch } = setup([
-    { status: 200, body: page1 }, expiredOffset, { status: 200, body: page1 }, { status: 200, body: page2 },
+    { status: 200, body: page1 },
+    expiredOffset,
+    { status: 200, body: page1 },
+    { status: 200, body: page2 },
   ]);
   const r = await paginate(client, PATH, {}, AsanaTaskSchema);
   expect(r.ok && r.value.length).toBe(3);
@@ -49,7 +62,10 @@ test('restarts once on an expired offset, then succeeds', async () => {
 
 test('second expired offset returns the error', async () => {
   const { client, fetch } = setup([
-    { status: 200, body: page1 }, expiredOffset, { status: 200, body: page1 }, expiredOffset,
+    { status: 200, body: page1 },
+    expiredOffset,
+    { status: 200, body: page1 },
+    expiredOffset,
   ]);
   const r = await paginate(client, PATH, {}, AsanaTaskSchema);
   expect(r).toEqual({
@@ -66,22 +82,35 @@ test('error on page 2 propagates', async () => {
 });
 
 test('a 400 that is not about the offset is not restarted', async () => {
-  const { client, fetch } = setup([{ status: 400, body: { errors: [{ message: 'opt_fields: bad' }] } }]);
+  const { client, fetch } = setup([
+    { status: 400, body: { errors: [{ message: 'opt_fields: bad' }] } },
+  ]);
   const r = await paginate(client, PATH, {}, AsanaTaskSchema);
   expect(r.ok).toBe(false);
   expect(fetch.calls.length).toBe(1);
 });
 
 test('a repeated next_page offset stops with a pagination error', async () => {
-  const { client, fetch } = setup([{ status: 200, body: page1 }, { status: 200, body: page1 }]);
+  const { client, fetch } = setup([
+    { status: 200, body: page1 },
+    { status: 200, body: page1 },
+  ]);
   const r = await paginate(client, PATH, {}, AsanaTaskSchema);
-  expect(r).toEqual({ ok: false, error: { kind: 'upstream', status: 200, message: 'pagination did not advance' } });
+  expect(r).toEqual({
+    ok: false,
+    error: { kind: 'upstream', status: 200, message: 'pagination did not advance' },
+  });
   expect(fetch.calls.length).toBe(2);
 });
 
 test('an empty page with a next_page stops with a pagination error', async () => {
-  const { client, fetch } = setup([{ status: 200, body: { data: [], next_page: { offset: 'abc' } } }]);
+  const { client, fetch } = setup([
+    { status: 200, body: { data: [], next_page: { offset: 'abc' } } },
+  ]);
   const r = await paginate(client, PATH, {}, AsanaTaskSchema);
-  expect(r).toEqual({ ok: false, error: { kind: 'upstream', status: 200, message: 'pagination did not advance' } });
+  expect(r).toEqual({
+    ok: false,
+    error: { kind: 'upstream', status: 200, message: 'pagination did not advance' },
+  });
   expect(fetch.calls.length).toBe(1);
 });

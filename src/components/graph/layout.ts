@@ -3,6 +3,8 @@ import type { ProjectAnalysis, TaskId, TaskRow } from '@/domain/graph';
 
 export const NODE_WIDTH = 220;
 export const NODE_HEIGHT = 64;
+/** Above this many nodes, layout uses faster, lower-quality dagre settings. */
+export const FAST_LAYOUT_THRESHOLD = 300;
 
 export interface LayoutNode {
   id: TaskId;
@@ -57,14 +59,25 @@ export function layoutGraph(analysis: ProjectAnalysis): {
   }
 
   const graph = new Graph();
-  graph.setGraph({ rankdir: 'LR', nodesep: 24, ranksep: 80, ranker: 'longest-path' });
+  const fast = analysis.tasks.length > FAST_LAYOUT_THRESHOLD;
+  graph.setGraph({
+    rankdir: 'LR',
+    nodesep: 24,
+    ranksep: 80,
+    ...(fast && { ranker: 'longest-path' }),
+  });
   graph.setDefaultEdgeLabel(() => ({}));
   for (const row of analysis.tasks)
     graph.setNode(row.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
   for (const edge of edges) graph.setEdge(edge.source, edge.target);
-  // longest-path ranking and skipping the optimal-order heuristic trade a little edge
-  // crossing quality for speed: a 1,000-node layout drops from ~7 s to under 1 s.
-  layout(graph, { disableOptimalOrderHeuristic: true });
+  // Small graphs get dagre's default (best-quality) settings. Past the threshold,
+  // longest-path ranking and skipping the optimal-order heuristic trade some edge-crossing
+  // quality for speed: 1,000 random nodes drop from ~7 s to under 1 s.
+  if (fast) {
+    layout(graph, { disableOptimalOrderHeuristic: true });
+  } else {
+    layout(graph);
+  }
 
   const nodes = analysis.tasks.map((row): LayoutNode => {
     const placed = graph.node(row.id);

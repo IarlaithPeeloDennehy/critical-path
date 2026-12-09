@@ -13,14 +13,41 @@ test('rows carry status, depth, critical-path index and cycle ids', () => {
   );
   const row = (id: string) => a.tasks.find((t) => t.id === id)!;
   expect(a.tasks.map((t) => t.id)).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
-  expect(row('A')).toMatchObject({ status: 'ready', depth: 0, criticalPathIndex: 0, blockedBy: [], blocks: ['B'] });
-  expect(row('B')).toMatchObject({ status: 'blocked', depth: 1, criticalPathIndex: 1, blockedBy: ['A'], blocks: ['C'] });
+  expect(row('A')).toMatchObject({
+    status: 'ready',
+    depth: 0,
+    criticalPathIndex: 0,
+    blockedBy: [],
+    blocks: ['B'],
+  });
+  expect(row('B')).toMatchObject({
+    status: 'blocked',
+    depth: 1,
+    criticalPathIndex: 1,
+    blockedBy: ['A'],
+    blocks: ['C'],
+  });
   expect(row('C')).toMatchObject({ status: 'blocked', depth: 2, criticalPathIndex: 2 });
-  expect(row('D')).toMatchObject({ status: 'deadlocked', depth: null, criticalPathIndex: null, cycleIds: [a.cycles[0].id] });
+  expect(row('D')).toMatchObject({
+    status: 'deadlocked',
+    depth: null,
+    criticalPathIndex: null,
+    cycleIds: [a.cycles[0].id],
+  });
   expect(row('E').cycleIds).toEqual([a.cycles[0].id]);
   expect(row('F')).toMatchObject({ status: 'deadlocked', depth: null, cycleIds: [] });
-  expect(row('G')).toMatchObject({ status: 'ready', depth: 0, criticalPathIndex: null, isOrphan: true });
-  expect(row('H')).toMatchObject({ status: 'complete', depth: null, criticalPathIndex: null, isOrphan: true });
+  expect(row('G')).toMatchObject({
+    status: 'ready',
+    depth: 0,
+    criticalPathIndex: null,
+    isOrphan: true,
+  });
+  expect(row('H')).toMatchObject({
+    status: 'complete',
+    depth: null,
+    criticalPathIndex: null,
+    isOrphan: true,
+  });
   expect(row('A').isOrphan).toBe(false);
 });
 
@@ -38,9 +65,7 @@ test('optional fields are omitted rather than undefined', () => {
 });
 
 test('summary counts only project tasks', () => {
-  const a = analyze(
-    g({ A: ['X'], B: ['A'], C: ['D'], D: ['C'], E: [] }, { external: ['X'] }),
-  );
+  const a = analyze(g({ A: ['X'], B: ['A'], C: ['D'], D: ['C'], E: [] }, { external: ['X'] }));
   expect(a.tasks).toHaveLength(6);
   expect(a.summary).toEqual({
     taskCount: 5,

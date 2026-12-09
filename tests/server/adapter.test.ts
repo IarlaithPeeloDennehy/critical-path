@@ -32,14 +32,34 @@ test('milestone subtype, assignee name and edges map correctly', () => {
 
 test('null and missing optional fields are omitted entirely', () => {
   const input = toTaskInput(
-    parse({ gid: '1', name: 'x', completed: true, due_on: null, start_on: null, assignee: null, resource_subtype: 'default_task' }),
+    parse({
+      gid: '1',
+      name: 'x',
+      completed: true,
+      due_on: null,
+      start_on: null,
+      assignee: null,
+      resource_subtype: 'default_task',
+    }),
   );
   expect(input.isMilestone).toBe(false);
-  expect(Object.keys(input).sort()).toEqual(['completed', 'dependedOnBy', 'dependsOn', 'id', 'isMilestone', 'name']);
+  expect(Object.keys(input).sort()).toEqual([
+    'completed',
+    'dependedOnBy',
+    'dependsOn',
+    'id',
+    'isMilestone',
+    'name',
+  ]);
 });
 
 test('resolved externals carry name, completion and url; others carry only id and status', () => {
-  const task = parse({ gid: '9', name: 'Ext', completed: true, permalink_url: 'https://app.asana.com/0/1/9' });
+  const task = parse({
+    gid: '9',
+    name: 'Ext',
+    completed: true,
+    permalink_url: 'https://app.asana.com/0/1/9',
+  });
   expect(toExternalInput({ gid: '9', status: 'resolved', task })).toEqual({
     id: '9',
     status: 'resolved',
@@ -47,6 +67,12 @@ test('resolved externals carry name, completion and url; others carry only id an
     completed: true,
     url: 'https://app.asana.com/0/1/9',
   });
-  expect(toExternalInput({ gid: '8', status: 'inaccessible' })).toEqual({ id: '8', status: 'inaccessible' });
-  expect(toExternalInput({ gid: '7', status: 'not_fetched' })).toEqual({ id: '7', status: 'not_fetched' });
+  expect(toExternalInput({ gid: '8', status: 'inaccessible' })).toEqual({
+    id: '8',
+    status: 'inaccessible',
+  });
+  expect(toExternalInput({ gid: '7', status: 'not_fetched' })).toEqual({
+    id: '7',
+    status: 'not_fetched',
+  });
 });

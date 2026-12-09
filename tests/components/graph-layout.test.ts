@@ -37,6 +37,23 @@ test('blocker is left of blocked (rankdir LR)', () => {
   for (const e of edges) expect(x.get(e.source)!).toBeLessThan(x.get(e.target)!);
 });
 
+test.each([
+  ['default settings', 40],
+  ['fast settings', 400],
+])('blocker is left of blocked on the %s branch', (_label, size) => {
+  const rand = mulberry32(7);
+  const tasks: TaskInput[] = [];
+  for (let i = 0; i < size; i++) {
+    const deps = new Set<string>();
+    if (i > 0) for (let k = 0; k < 2; k++) deps.add(`t${Math.floor(rand() * i)}`);
+    tasks.push(task(`t${i}`, [...deps]));
+  }
+  const { nodes, edges } = layoutGraph(analysisOf(tasks));
+  expect(edges.length).toBeGreaterThan(size / 2);
+  const x = new Map(nodes.map((n) => [n.id, n.x]));
+  for (const e of edges) expect(x.get(e.source)!).toBeLessThan(x.get(e.target)!);
+});
+
 test('positions are finite top-left corners', () => {
   const { nodes } = layoutGraph(analysisOf([task('a'), task('b', ['a'])]));
   for (const n of nodes) {
@@ -77,28 +94,3 @@ test('self-reference does not throw', () => {
 test('empty analysis gives an empty layout', () => {
   expect(layoutGraph(analysisOf([]))).toEqual({ nodes: [], edges: [] });
 });
-
-test('1,000-node layout completes in under 2 s', () => {
-  const rand = mulberry32(12345);
-  const n = 1000;
-  const tasks: TaskInput[] = [];
-  for (let i = 0; i < n; i++) {
-    const deps = new Set<string>();
-    const count = i === 0 ? 0 : Math.floor(rand() * 4);
-    for (let k = 0; k < count; k++) deps.add(`t${Math.floor(rand() * i)}`);
-    tasks.push(task(`t${i}`, [...deps]));
-  }
-  const analysis = analysisOf(tasks);
-  // Best of three: the first run pays JIT warm-up, and the full suite runs files in parallel,
-  // so a single sample is noisy. A real regression slows every run.
-  let best = Infinity;
-  let result = layoutGraph(analysis);
-  for (let run = 0; run < 3; run++) {
-    const start = performance.now();
-    result = layoutGraph(analysis);
-    best = Math.min(best, performance.now() - start);
-  }
-  expect(result.nodes).toHaveLength(n);
-  expect(result.edges.length).toBeGreaterThan(n / 2);
-  expect(best).toBeLessThan(2000);
-}, 20_000);

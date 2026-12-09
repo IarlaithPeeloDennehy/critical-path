@@ -12,7 +12,9 @@ function setup(responses: Array<FakeResponse | Error>, overrides: Partial<Config
   return { fetch, client, config: { ...config, ...overrides } };
 }
 
-const projectBody = { data: { gid: GID, name: 'Launch', permalink_url: `https://app.asana.com/0/${GID}` } };
+const projectBody = {
+  data: { gid: GID, name: 'Launch', permalink_url: `https://app.asana.com/0/${GID}` },
+};
 const task = (gid: string, extra: Record<string, unknown> = {}) => ({
   gid,
   name: `Task ${gid}`,
@@ -29,21 +31,37 @@ test('happy path returns project name and analysis with external nodes', async (
     ok200(projectBody),
     ok200({
       data: [
-        task('101', { dependencies: [{ gid: '202' }, { gid: '201' }], dependents: [{ gid: '102' }] }),
+        task('101', {
+          dependencies: [{ gid: '202' }, { gid: '201' }],
+          dependents: [{ gid: '102' }],
+        }),
         task('102', { dependencies: [{ gid: '101' }], dependents: [{ gid: '201' }] }),
       ],
       next_page: null,
     }),
-    ok200({ data: { gid: '201', name: 'Ext one', completed: false, permalink_url: 'https://app.asana.com/0/1/201' } }),
+    ok200({
+      data: {
+        gid: '201',
+        name: 'Ext one',
+        completed: false,
+        permalink_url: 'https://app.asana.com/0/1/201',
+      },
+    }),
     { status: 403 },
   ]);
   const r = await loadProject(GID, { config, client });
   if (!r.ok) throw new Error(`expected ok, got ${JSON.stringify(r.error)}`);
-  expect(r.value.project).toEqual({ gid: GID, name: 'Launch', url: `https://app.asana.com/0/${GID}` });
+  expect(r.value.project).toEqual({
+    gid: GID,
+    name: 'Launch',
+    url: `https://app.asana.com/0/${GID}`,
+  });
   const kinds = r.value.analysis.diagnostics.map((d) => d.kind);
   expect(kinds).toContain('external_reference');
   expect(kinds).toContain('inaccessible_reference');
-  expect(r.value.analysis.tasks.map((row) => row.id)).toEqual(expect.arrayContaining(['101', '102']));
+  expect(r.value.analysis.tasks.map((row) => row.id)).toEqual(
+    expect.arrayContaining(['101', '102']),
+  );
   // project, tasks, then externals deduplicated (201 once, though referenced twice) and sorted ascending.
   expect(fetch.calls.map((c) => new URL(c.url).pathname)).toEqual([
     `/api/1.0/projects/${GID}`,
@@ -89,7 +107,10 @@ test('project 404 returns not_found and never fetches tasks', async () => {
 });
 
 test('empty project returns an analysis with zero tasks', async () => {
-  const { fetch, client, config } = setup([ok200({ data: { gid: GID, name: 'Empty' } }), ok200({ data: [], next_page: null })]);
+  const { fetch, client, config } = setup([
+    ok200({ data: { gid: GID, name: 'Empty' } }),
+    ok200({ data: [], next_page: null }),
+  ]);
   const r = await loadProject(GID, { config, client });
   if (!r.ok) throw new Error('expected ok');
   expect(r.value.project).toEqual({ gid: GID, name: 'Empty' });

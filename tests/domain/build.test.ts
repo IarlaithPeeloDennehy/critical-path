@@ -115,7 +115,10 @@ test('every node has successor and predecessor sets, project nodes first then ex
 });
 
 test('g() builds graphs from a dependency spec', () => {
-  const graph = g({ A: ['B'], B: ['X', 'U', 'D'] }, { done: ['B'], external: ['X'], unknown: ['U'] });
+  const graph = g(
+    { A: ['B'], B: ['X', 'U', 'D'] },
+    { done: ['B'], external: ['X'], unknown: ['U'] },
+  );
   expect(graph.nodes.get('B')!.completed).toBe(true);
   expect(graph.nodes.get('X')!.origin).toBe('external');
   expect(graph.nodes.get('U')!.origin).toBe('inaccessible');

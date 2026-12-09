@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:perf": "vitest run --config vitest.perf.config.mts --no-file-parallelism",
     "format": "prettier --write ."
   },
   "dependencies": {

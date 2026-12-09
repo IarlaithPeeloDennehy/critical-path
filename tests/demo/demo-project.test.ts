@@ -12,7 +12,10 @@ test('loads under the gid "demo" with a name and no url', () => {
 test('about 20 project tasks with 16-digit gids starting 1999', () => {
   expect(demoProject.tasks.length).toBeGreaterThanOrEqual(18);
   expect(demoProject.tasks.length).toBeLessThanOrEqual(24);
-  for (const id of [...demoProject.tasks.map((t) => t.id), ...demoProject.externals.map((e) => e.id)]) {
+  for (const id of [
+    ...demoProject.tasks.map((t) => t.id),
+    ...demoProject.externals.map((e) => e.id),
+  ]) {
     expect(id).toMatch(/^1999\d{12}$/);
   }
 });
@@ -44,7 +47,8 @@ test('has a diamond: one task fans out to two that rejoin', () => {
     (top) =>
       top.blocks.length === 2 &&
       analysis.tasks.some(
-        (bottom) => bottom.blockedBy.length >= 2 && top.blocks.every((mid) => bottom.blockedBy.includes(mid)),
+        (bottom) =>
+          bottom.blockedBy.length >= 2 && top.blocks.every((mid) => bottom.blockedBy.includes(mid)),
       ),
   );
   expect(diamond).toBe(true);
@@ -78,7 +82,8 @@ test('has two orphans, one of them completed', () => {
 test('has a milestone, an empty-named task, and due dates on about half the tasks', () => {
   expect(analysis.tasks.some((t) => t.isMilestone)).toBe(true);
   expect(demoProject.tasks.some((t) => t.name === '')).toBe(true);
-  const share = demoProject.tasks.filter((t) => t.dueOn !== undefined).length / demoProject.tasks.length;
+  const share =
+    demoProject.tasks.filter((t) => t.dueOn !== undefined).length / demoProject.tasks.length;
   expect(share).toBeGreaterThan(0.35);
   expect(share).toBeLessThan(0.65);
 });

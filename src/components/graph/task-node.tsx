@@ -34,7 +34,10 @@ export function TaskNode({ data }: NodeProps<TaskFlowNode>) {
         aria-label={nodeLabel(row)}
         aria-pressed={selected}
         onClick={() => onSelect(row.id)}
-        onFocus={() => onFocusNode(row.id)}
+        onFocus={(e) => {
+          // Mouse focus must not move the node out from under the pointer.
+          if (e.currentTarget.matches(':focus-visible')) onFocusNode(row.id);
+        }}
         className={`nodrag nopan flex h-16 w-[220px] flex-col justify-center gap-0.5 rounded-md border bg-white px-3 text-left text-sm dark:bg-zinc-900 ${focusRing} ${
           selected
             ? 'border-2 border-blue-700 dark:border-blue-300'

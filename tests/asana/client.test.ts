@@ -10,7 +10,12 @@ function setup(responses: Array<FakeResponse | Error>, random = () => 0) {
   const sleeps: number[] = [];
   const fetch = fakeFetch(responses);
   const client = createAsanaClient({
-    token: 'tkn', fetch, random, sleep: async (ms) => { sleeps.push(ms); },
+    token: 'tkn',
+    fetch,
+    random,
+    sleep: async (ms) => {
+      sleeps.push(ms);
+    },
   });
   return { client, fetch, sleeps };
 }
@@ -33,7 +38,11 @@ test('401 maps to unauthorized without retry', async () => {
 });
 
 test('403, 404, 402 map to their kinds', async () => {
-  for (const [status, kind] of [[403, 'forbidden'], [404, 'not_found'], [402, 'payment_required']] as const) {
+  for (const [status, kind] of [
+    [403, 'forbidden'],
+    [404, 'not_found'],
+    [402, 'payment_required'],
+  ] as const) {
     const { client } = setup([{ status, body: { errors: [{ message: 'x' }] } }]);
     const r = await client.get('/p', {}, schema);
     expect(r).toEqual({ ok: false, error: { kind } });
@@ -64,7 +73,11 @@ test('429 beyond the 30 s budget returns rate_limited without waiting past it', 
 
 test('cumulative 429 waits stop before exceeding 30 s', async () => {
   const h = { 'retry-after': '15' };
-  const { client, sleeps } = setup([{ status: 429, headers: h }, { status: 429, headers: h }, { status: 429, headers: h }]);
+  const { client, sleeps } = setup([
+    { status: 429, headers: h },
+    { status: 429, headers: h },
+    { status: 429, headers: h },
+  ]);
   const r = await client.get('/projects/1', {}, schema);
   expect(r).toEqual({ ok: false, error: { kind: 'rate_limited', retryAfterSeconds: 15 } });
   expect(sleeps).toEqual([15000, 15000]);
@@ -72,7 +85,9 @@ test('cumulative 429 waits stop before exceeding 30 s', async () => {
 
 test('429 four times returns rate_limited after 3 retries', async () => {
   const h = { 'retry-after': '1' };
-  const { client, sleeps, fetch } = setup([429, 429, 429, 429].map((status) => ({ status, headers: h })));
+  const { client, sleeps, fetch } = setup(
+    [429, 429, 429, 429].map((status) => ({ status, headers: h })),
+  );
   const r = await client.get('/projects/1', {}, schema);
   expect(r).toEqual({ ok: false, error: { kind: 'rate_limited', retryAfterSeconds: 1 } });
   expect(sleeps).toEqual([1000, 1000, 1000]);
@@ -90,7 +105,10 @@ test('any status >= 500 retries up to 2 times then maps to upstream', async () =
   const body = { errors: [{ message: 'boom', phrase: 'six_words_phrase' }] };
   const { client, sleeps, fetch } = setup([502, 502, 502].map((status) => ({ status, body })));
   const r = await client.get('/projects/1', {}, schema);
-  expect(r).toEqual({ ok: false, error: { kind: 'upstream', status: 502, phrase: 'six_words_phrase', message: 'boom' } });
+  expect(r).toEqual({
+    ok: false,
+    error: { kind: 'upstream', status: 502, phrase: 'six_words_phrase', message: 'boom' },
+  });
   expect(fetch.calls.length).toBe(3);
   expect(sleeps).toEqual([500, 1000]);
 });
@@ -110,15 +128,22 @@ test('network error three times returns network', async () => {
 });
 
 test('400 truncation message maps to truncated', async () => {
-  const { client } = setup([{ status: 400, body: { errors: [{ message: 'Results truncated at 10000' }] } }]);
+  const { client } = setup([
+    { status: 400, body: { errors: [{ message: 'Results truncated at 10000' }] } },
+  ]);
   const r = await client.get('/projects/1', {}, schema);
   expect(r).toEqual({ ok: false, error: { kind: 'truncated' } });
 });
 
 test('other 400 maps to upstream carrying the message', async () => {
-  const { client, fetch } = setup([{ status: 400, body: { errors: [{ message: 'offset: Invalid' }] } }]);
+  const { client, fetch } = setup([
+    { status: 400, body: { errors: [{ message: 'offset: Invalid' }] } },
+  ]);
   const r = await client.get('/projects/1', {}, schema);
-  expect(r).toEqual({ ok: false, error: { kind: 'upstream', status: 400, message: 'offset: Invalid' } });
+  expect(r).toEqual({
+    ok: false,
+    error: { kind: 'upstream', status: 400, message: 'offset: Invalid' },
+  });
   expect(fetch.calls.length).toBe(1);
 });
 
@@ -146,15 +171,26 @@ describe('mapErrorResponse', () => {
     expect(mapErrorResponse(400, { errors: 'x' }, null)).toEqual({ kind: 'upstream', status: 400 });
   });
   test('429 unparsable header falls back to 10', () => {
-    expect(mapErrorResponse(429, undefined, 'soon')).toEqual({ kind: 'rate_limited', retryAfterSeconds: 10 });
-    expect(mapErrorResponse(429, undefined, '3')).toEqual({ kind: 'rate_limited', retryAfterSeconds: 3 });
+    expect(mapErrorResponse(429, undefined, 'soon')).toEqual({
+      kind: 'rate_limited',
+      retryAfterSeconds: 10,
+    });
+    expect(mapErrorResponse(429, undefined, '3')).toEqual({
+      kind: 'rate_limited',
+      retryAfterSeconds: 3,
+    });
   });
 });
 
 test('mixed 500/429 sequence: transient and rate-limit budgets are independent', async () => {
   const { client, sleeps, fetch } = setup(
-    [{ status: 500 }, { status: 429, headers: { 'retry-after': '1' } }, { status: 500 },
-      { status: 429, headers: { 'retry-after': '1' } }, { status: 500 }],
+    [
+      { status: 500 },
+      { status: 429, headers: { 'retry-after': '1' } },
+      { status: 500 },
+      { status: 429, headers: { 'retry-after': '1' } },
+      { status: 500 },
+    ],
     () => 0.5,
   );
   const r = await client.get('/projects/1', {}, schema);

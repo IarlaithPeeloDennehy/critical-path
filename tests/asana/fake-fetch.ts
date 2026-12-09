@@ -24,7 +24,12 @@ export function fakeFetch(responses: Array<FakeResponse | Error>): FakeFetch {
     const next = responses[index++];
     if (next === undefined) throw new Error('fakeFetch: no more responses queued');
     if (next instanceof Error) throw next;
-    const body = next.body === undefined ? null : typeof next.body === 'string' ? next.body : JSON.stringify(next.body);
+    const body =
+      next.body === undefined
+        ? null
+        : typeof next.body === 'string'
+          ? next.body
+          : JSON.stringify(next.body);
     return new Response(body, { status: next.status, headers: next.headers });
   };
   return Object.assign(fn, { calls }) as FakeFetch;

@@ -1,6 +1,12 @@
 import fc from 'fast-check';
 import { expect, test } from 'vitest';
-import { blockingStates, criticalPath, deadlockedTasks, findCycles, isIncomplete } from '@/domain/graph';
+import {
+  blockingStates,
+  criticalPath,
+  deadlockedTasks,
+  findCycles,
+  isIncomplete,
+} from '@/domain/graph';
 import type { DependencyGraph } from '@/domain/graph';
 import { g } from '../fixtures/graph';
 
@@ -8,10 +14,13 @@ import { g } from '../fixtures/graph';
 const graphArb = fc.integer({ min: 0, max: 8 }).chain((n) =>
   fc
     .tuple(
-      fc.array(fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { minLength: n, maxLength: n }), {
-        minLength: n,
-        maxLength: n,
-      }),
+      fc.array(
+        fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { minLength: n, maxLength: n }),
+        {
+          minLength: n,
+          maxLength: n,
+        },
+      ),
       fc.array(fc.boolean(), { minLength: n, maxLength: n }),
     )
     .map(([rolls, done]) => {
@@ -25,7 +34,9 @@ const graphArb = fc.integer({ min: 0, max: 8 }).chain((n) =>
 );
 
 function hasTopologicalOrder(graph: DependencyGraph): boolean {
-  const pending = new Map([...graph.nodes.keys()].map((id) => [id, graph.predecessors.get(id)?.size ?? 0]));
+  const pending = new Map(
+    [...graph.nodes.keys()].map((id) => [id, graph.predecessors.get(id)?.size ?? 0]),
+  );
   const queue = [...pending].filter(([, c]) => c === 0).map(([id]) => id);
   let seen = 0;
   for (let head = 0; head < queue.length; head++) {

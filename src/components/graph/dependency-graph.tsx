@@ -11,6 +11,7 @@ import {
 } from '@xyflow/react';
 import type { ProjectAnalysis, TaskId } from '@/domain/graph';
 import { focusRing } from '@/components/task-link';
+import { TaskDetails } from './task-details';
 import { GraphSelectionContext, TaskNode, type TaskFlowNode } from './task-node';
 import { layoutGraph, NODE_HEIGHT, NODE_WIDTH, type LayoutEdge } from './layout';
 
@@ -44,6 +45,7 @@ function toFlowEdge(edge: LayoutEdge): Edge {
     style,
     markerEnd: { type: MarkerType.ArrowClosed, color: style.stroke },
     focusable: false,
+    domAttributes: { 'aria-roledescription': undefined },
     ...(labels.length > 0 && {
       label: labels.join(', '),
       labelStyle: { fill: 'light-dark(#18181b, #fafafa)', fontWeight: 600, fontSize: 12 },
@@ -58,7 +60,8 @@ function prefersReducedMotion(): boolean {
 }
 
 function Canvas({ analysis, selectedId, onSelect }: Omit<DependencyGraphProps, 'onShowList'>) {
-  const { setCenter, getZoom } = useReactFlow();
+  const { setCenter, getZoom, getViewport } = useReactFlow();
+  const containerRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   // A selection made in the graph itself must not recentre the view under the user's pointer.
   const selectedHere = useRef<TaskId | null>(null);
@@ -74,6 +77,7 @@ function Canvas({ analysis, selectedId, onSelect }: Omit<DependencyGraphProps, '
         width: NODE_WIDTH,
         height: NODE_HEIGHT,
         data: { row: n.row },
+        domAttributes: { 'aria-roledescription': undefined },
       })),
     [layout],
   );
@@ -110,7 +114,24 @@ function Canvas({ analysis, selectedId, onSelect }: Omit<DependencyGraphProps, '
   );
 
   // Keep a keyboard-focused node on screen (the browser would otherwise scroll the canvas).
-  const followFocus = useCallback((id: TaskId) => centreOn(id, getZoom()), [centreOn, getZoom]);
+  // Only for keyboard focus, and only when the node is not already fully in view.
+  const followFocus = useCallback(
+    (id: TaskId) => {
+      const node = positions.get(id);
+      const container = containerRef.current;
+      if (node === undefined || container === null) return;
+      const { x, y, zoom } = getViewport();
+      const left = node.x * zoom + x;
+      const top = node.y * zoom + y;
+      const inView =
+        left >= 0 &&
+        top >= 0 &&
+        left + NODE_WIDTH * zoom <= container.clientWidth &&
+        top + NODE_HEIGHT * zoom <= container.clientHeight;
+      if (!inView) centreOn(id, zoom);
+    },
+    [positions, getViewport, centreOn],
+  );
 
   const selection = useMemo(
     () => ({ selectedId, onSelect: selectHere, onFocusNode: followFocus }),
@@ -120,6 +141,7 @@ function Canvas({ analysis, selectedId, onSelect }: Omit<DependencyGraphProps, '
   return (
     <GraphSelectionContext.Provider value={selection}>
       <ReactFlow
+        ref={containerRef}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
@@ -131,9 +153,17 @@ function Canvas({ analysis, selectedId, onSelect }: Omit<DependencyGraphProps, '
         onlyRenderVisibleElements
         fitView
         minZoom={0.05}
+        // Read-only view: switch off React Flow's global key handlers (they preventDefault on
+        // Space and Backspace outside buttons) and its select/delete/move keyboard instructions.
+        disableKeyboardA11y
+        panActivationKeyCode={null}
+        selectionKeyCode={null}
+        multiSelectionKeyCode={null}
+        deleteKeyCode={null}
+        zoomActivationKeyCode={null}
         onInit={() => setReady(true)}
       >
-        <Controls />
+        <Controls showInteractive={false} />
         <MiniMap aria-hidden pannable zoomable ariaLabel={null} />
       </ReactFlow>
     </GraphSelectionContext.Provider>
@@ -141,6 +171,10 @@ function Canvas({ analysis, selectedId, onSelect }: Omit<DependencyGraphProps, '
 }
 
 export function DependencyGraph({ onShowList, ...canvas }: DependencyGraphProps) {
+  const rowsById = useMemo(
+    () => new Map(canvas.analysis.tasks.map((t) => [t.id, t])),
+    [canvas.analysis.tasks],
+  );
   return (
     <div className="space-y-2">
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -162,6 +196,7 @@ export function DependencyGraph({ onShowList, ...canvas }: DependencyGraphProps)
           <Canvas {...canvas} />
         </ReactFlowProvider>
       </div>
+      <TaskDetails rowsById={rowsById} selectedId={canvas.selectedId} onSelect={canvas.onSelect} />
     </div>
   );
 }
