@@ -37,12 +37,14 @@ test('edge seen from one side only between project tasks is asymmetric', () => {
 test('duplicate task ids keep the first occurrence', () => {
   const graph = buildGraph([
     t('A', { name: 'first', dependsOn: ['B'] }),
-    t('A', { name: 'second', dependsOn: ['B'] }),
+    t('A', { name: 'second', dependsOn: ['C'] }),
     t('B'),
+    t('C'),
   ]);
   expect(graph.nodes.get('A')!.name).toBe('first');
-  expect(graph.nodes.size).toBe(2);
+  expect(graph.nodes.size).toBe(3);
   expect([...graph.successors.get('B')!]).toEqual(['A']);
+  expect([...graph.successors.get('C')!]).toEqual([]);
 });
 
 test('self reference keeps the edge and adds one diagnostic', () => {
@@ -119,4 +121,8 @@ test('g() builds graphs from a dependency spec', () => {
   expect(graph.nodes.get('U')!.origin).toBe('inaccessible');
   expect(graph.nodes.get('D')!.origin).toBe('inaccessible');
   expect([...graph.successors.get('B')!]).toEqual(['A']);
+});
+
+test('g() graphs between project tasks have no asymmetric diagnostics', () => {
+  expect(g({ A: [], B: ['A'] }).diagnostics).toEqual([]);
 });

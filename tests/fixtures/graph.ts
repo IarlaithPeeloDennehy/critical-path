@@ -11,12 +11,19 @@ export function g(
   opts: { done?: string[]; unknown?: string[]; external?: string[] } = {},
 ): DependencyGraph {
   const done = new Set(opts.done ?? []);
+  const dependents = new Map<string, string[]>();
+  for (const [id, dependsOn] of Object.entries(spec)) {
+    for (const dep of dependsOn) {
+      if (!(dep in spec)) continue; // only project->project edges are mirrored
+      dependents.set(dep, [...(dependents.get(dep) ?? []), id]);
+    }
+  }
   const tasks: TaskInput[] = Object.entries(spec).map(([id, dependsOn]) => ({
     id,
     name: id,
     completed: done.has(id),
     dependsOn,
-    dependedOnBy: [],
+    dependedOnBy: dependents.get(id) ?? [],
     isMilestone: false,
   }));
   const externals: ExternalTaskInput[] = [
