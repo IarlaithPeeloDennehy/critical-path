@@ -21,6 +21,10 @@ const eslintConfig = defineConfig([
               group: ['@/*', '../*', 'react', 'react-*', 'react/**', 'next', 'next/**', 'zod'],
               message: 'Domain code must stay pure: no I/O, framework or app imports.',
             },
+            {
+              group: ['node:*', 'fs', 'fs/*', 'path', 'http', 'https', 'net', 'child_process', 'os', 'crypto', 'process'],
+              message: 'Domain code must stay pure: no I/O, framework or app imports.',
+            },
           ],
         },
       ],
