@@ -62,8 +62,8 @@ test('completing one member of a 3-cycle breaks the deadlock', () => {
   const graph = g({ A: ['C'], B: ['A'], C: ['B'] }, { done: ['A'] });
   const s = blockingStates(graph);
   expect(s.get('A')).toEqual({ kind: 'complete' });
-  expect(s.get('B')).not.toEqual({ kind: 'deadlocked' });
-  expect(s.get('C')).not.toEqual({ kind: 'deadlocked' });
+  expect(s.get('B')).toEqual({ kind: 'ready' });
+  expect(s.get('C')).toEqual({ kind: 'blocked', depth: 1 });
   expect(deadlockedTasks(graph).size).toBe(0);
 });
 

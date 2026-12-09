@@ -12,6 +12,10 @@ export interface CriticalPath {
 }
 
 export interface CriticalPathOptions {
+  /**
+   * Cost of a task. Must return a finite number. Ties are compared exactly,
+   * so prefer integer weights.
+   */
   weight?: (node: TaskNode) => number;
 }
 
