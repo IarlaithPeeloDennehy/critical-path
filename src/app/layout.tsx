@@ -29,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         >
           Skip to main content
         </a>
-        <div className="border-b border-zinc-200 dark:border-zinc-800">
+        <header className="border-b border-zinc-200 dark:border-zinc-800">
           <div className="mx-auto flex max-w-7xl items-center px-4 py-3 sm:px-6">
             <Link
               href="/"
@@ -38,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
               Critical Path
             </Link>
           </div>
-        </div>
+        </header>
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
           {children}
         </main>

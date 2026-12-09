@@ -6,6 +6,12 @@ interface Copy {
   next: string;
 }
 
+function retryCopy(retryAfterSeconds: number): string {
+  const seconds = Math.ceil(retryAfterSeconds);
+  if (seconds <= 0) return 'Try again now.';
+  return `Try again in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`;
+}
+
 function copyFor(error: LoadError): Copy {
   switch (error.kind) {
     case 'missing_token':
@@ -42,7 +48,7 @@ function copyFor(error: LoadError): Copy {
     case 'rate_limited':
       return {
         headline: 'Asana is rate limiting requests',
-        next: `Try again in ${error.retryAfterSeconds} seconds.`,
+        next: retryCopy(error.retryAfterSeconds),
       };
     case 'truncated':
       return {
@@ -53,12 +59,12 @@ function copyFor(error: LoadError): Copy {
       const details = [error.status, error.phrase ?? error.message]
         .filter((p) => p !== undefined)
         .join(' ');
-      return { headline: "Couldn't load from Asana", next: `Try again. Details: ${details}` };
+      return { headline: "Couldn't load from Asana", next: `Try again. Details: ${details}.` };
     }
     case 'network':
-      return { headline: "Couldn't load from Asana", next: `Try again. Details: ${error.cause}` };
+      return { headline: "Couldn't load from Asana", next: `Try again. Details: ${error.cause}.` };
     case 'invalid_response':
-      return { headline: "Couldn't load from Asana", next: `Try again. Details: ${error.issues}` };
+      return { headline: "Couldn't load from Asana", next: `Try again. Details: ${error.issues}.` };
   }
 }
 

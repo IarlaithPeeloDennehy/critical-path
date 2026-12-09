@@ -53,18 +53,18 @@ const cases: Array<[LoadError, string, string]> = [
   [
     { kind: 'upstream', status: 503, phrase: 'Service Unavailable' },
     "Couldn't load from Asana",
-    'Try again. Details: 503 Service Unavailable',
+    'Try again. Details: 503 Service Unavailable.',
   ],
-  [{ kind: 'upstream', status: 500 }, "Couldn't load from Asana", 'Try again. Details: 500'],
+  [{ kind: 'upstream', status: 500 }, "Couldn't load from Asana", 'Try again. Details: 500.'],
   [
     { kind: 'network', cause: 'ECONNRESET' },
     "Couldn't load from Asana",
-    'Try again. Details: ECONNRESET',
+    'Try again. Details: ECONNRESET.',
   ],
   [
     { kind: 'invalid_response', issues: 'data.name: expected string' },
     "Couldn't load from Asana",
-    'Try again. Details: data.name: expected string',
+    'Try again. Details: data.name: expected string.',
   ],
 ];
 
@@ -72,6 +72,17 @@ test.each(cases)('%j renders its headline and next step', (error, headline, next
   render(<LoadErrorView error={error} />);
   expect(screen.getByRole('heading', { level: 1, name: headline })).toBeInTheDocument();
   expect(screen.getByText(next)).toBeInTheDocument();
+});
+
+test.each([
+  [1, 'Try again in 1 second.'],
+  [2, 'Try again in 2 seconds.'],
+  [1.2, 'Try again in 2 seconds.'],
+  [0.4, 'Try again in 1 second.'],
+  [0, 'Try again now.'],
+])('rate limit of %s s reads "%s"', (retryAfterSeconds, text) => {
+  render(<LoadErrorView error={{ kind: 'rate_limited', retryAfterSeconds }} />);
+  expect(screen.getByText(text)).toBeInTheDocument();
 });
 
 test('links back to the home page', () => {
