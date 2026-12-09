@@ -10,6 +10,8 @@ test.each([
   ['http://app.asana.com/0/1204567890123456/list', '1204567890123456'],
   ['https://example.com/0/123/list', null],
   ['https://app.asana.com.evil.com/0/123/list', null],
+  ['evil.com/app.asana.com/0/123/list', null],
+  ['https://evil.com/app.asana.com/0/123/list', null],
   ['ftp://app.asana.com/0/123/list', null],
   ['https://app.asana.com/0/abc/list', null],
   ['12a4', null],

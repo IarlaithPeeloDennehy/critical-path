@@ -105,3 +105,24 @@ test('rate limit during tasks propagates as rate_limited', async () => {
   const r = await loadProject(GID, { config, client });
   expect(r).toEqual({ ok: false, error: { kind: 'rate_limited', retryAfterSeconds: 60 } });
 });
+
+const tasksWithExternal = ok200({
+  data: [task('101', { dependencies: [{ gid: '201' }] })],
+  next_page: null,
+});
+
+test('external lookup 401 propagates as unauthorized', async () => {
+  const { client, config } = setup([ok200(projectBody), tasksWithExternal, { status: 401 }]);
+  const r = await loadProject(GID, { config, client });
+  expect(r).toEqual({ ok: false, error: { kind: 'unauthorized' } });
+});
+
+test('external lookup 429 beyond the retry budget propagates as rate_limited', async () => {
+  const { client, config } = setup([
+    ok200(projectBody),
+    tasksWithExternal,
+    { status: 429, headers: { 'retry-after': '60' } },
+  ]);
+  const r = await loadProject(GID, { config, client });
+  expect(r).toEqual({ ok: false, error: { kind: 'rate_limited', retryAfterSeconds: 60 } });
+});
