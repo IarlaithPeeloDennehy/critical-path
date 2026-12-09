@@ -1,0 +1,57 @@
+import { defineConfig, globalIgnores } from 'eslint/config';
+import nextVitals from 'eslint-config-next/core-web-vitals';
+import nextTs from 'eslint-config-next/typescript';
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  {
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+    },
+  },
+  {
+    files: ['src/domain/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/*', '../*', 'react', 'react-*', 'react/**', 'next', 'next/**', 'zod'],
+              message: 'Domain code must stay pure: no I/O, framework or app imports.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/lib/asana/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/domain/**',
+                '@/server/**',
+                '@/adapters/**',
+                '@/components/**',
+                '@/app/**',
+                'react',
+                'next',
+                'next/**',
+              ],
+              message: 'The API client must not depend on domain or UI code.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'coverage/**']),
+]);
+
+export default eslintConfig;
