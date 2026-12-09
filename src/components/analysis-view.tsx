@@ -72,6 +72,11 @@ export function AnalysisView({ project, analysis }: Props) {
     [select],
   );
 
+  const showList = useCallback(() => {
+    setTab('list');
+    tabRefs.current.list?.focus();
+  }, []);
+
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const index = TABS.findIndex((t) => t.value === tab);
     let next: number;
@@ -192,7 +197,8 @@ export function AnalysisView({ project, analysis }: Props) {
                 <DependencyGraph
                   analysis={analysis}
                   selectedId={selectedId}
-                  onSelect={setSelectedId}
+                  onSelect={select}
+                  onShowList={showList}
                 />
               )}
             </div>
