@@ -70,6 +70,26 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // UI components end up in client bundles: they may use types from the server and API client, but no
+    // runtime code (it would pull fetch logic, and with it the token handling, toward the browser).
+    // Server components in src/app legitimately call @/server, so the rule covers src/components only.
+    files: ['src/components/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(@/|(\\.\\./)+)(server|lib/asana)(/|$)',
+              allowTypeImports: true,
+              message: 'UI components may only import types from server or lib/asana code.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'coverage/**']),
 ]);
 

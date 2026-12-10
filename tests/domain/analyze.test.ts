@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
-import { analyze } from '@/domain/graph';
+import { analyze, buildGraph } from '@/domain/graph';
 import { g } from '../fixtures/graph';
+import { chainTasks, ringTasks } from '../fixtures/large-graphs';
 
 test('analysis survives a JSON round trip unchanged', () => {
   const a = analyze(g({ A: [], B: ['A'], C: ['C'] }));
@@ -92,4 +93,24 @@ test('empty project gives zero counts and no rows', () => {
     deadlockedCount: 0,
     orphanCount: 0,
   });
+});
+
+// Timing for these lives in tests/perf/analyze.perf.test.ts.
+test('a 10,000-task chain analyses without error', () => {
+  const a = analyze(buildGraph(chainTasks(10_000)));
+  expect(a.tasks).toHaveLength(10_000);
+  expect(a.cycles).toEqual([]);
+  expect(a.criticalPath.length).toBe(10_000);
+  expect(a.tasks[9_999]).toMatchObject({ status: 'blocked', depth: 9_999 });
+  expect(a.summary.blockedCount).toBe(9_999);
+});
+
+test('a 10,000-task ring analyses as one active cycle that deadlocks everything', () => {
+  const a = analyze(buildGraph(ringTasks(10_000)));
+  expect(a.cycles).toHaveLength(1);
+  expect(a.cycles[0]).toMatchObject({ active: true });
+  expect(a.cycles[0].members).toHaveLength(10_000);
+  expect(a.cycles[0].witness).toHaveLength(10_001);
+  expect(a.criticalPath).toMatchObject({ length: 0, excludedCount: 10_000 });
+  expect(a.summary).toMatchObject({ blockedCount: 10_000, deadlockedCount: 10_000 });
 });
