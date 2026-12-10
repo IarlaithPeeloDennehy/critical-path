@@ -21,7 +21,7 @@ test('about 20 project tasks with 16-digit gids starting 1999', () => {
   }
 });
 
-test('has no self-reference and no 2-cycle, which Asana refuses', () => {
+test('has no self-reference and no 2-cycle, which Asana is reported or assumed to refuse', () => {
   expect(analysis.diagnostics.filter((d) => d.kind === 'self_reference')).toEqual([]);
   expect(analysis.cycles.every((c) => c.members.length >= 3)).toBe(true);
 });

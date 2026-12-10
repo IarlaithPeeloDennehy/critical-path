@@ -4,7 +4,9 @@ import type { LoadedProject } from '@/server/load-project';
 
 /**
  * A small product launch that exercises every case the analysis handles.
- * Asana refuses self-references and 2-task loops, so neither appears here.
+ * Neither a self-reference nor a 2-task loop appears here. A user in an Asana community thread reported
+ * that Asana refuses a direct 2-task loop (see the README's "Why"); self-references are assumed to be
+ * refused too, unverified. The analysis still handles both.
  */
 
 const gid = (n: number): string => `1999${String(n).padStart(12, '0')}`;
