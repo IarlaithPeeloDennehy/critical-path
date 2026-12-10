@@ -16,7 +16,8 @@ export function readConfig(env: Record<string, string | undefined>): Config {
   return {
     token,
     allowlist: gids.length > 0 ? new Set(gids) : null,
-    isProduction: env.VERCEL_ENV === 'production' || env.NODE_ENV === 'production',
+    // Any Vercel deployment (production or preview) counts, as does `next start`. Only `next dev` is open.
+    isProduction: Boolean(env.VERCEL_ENV?.trim()) || env.NODE_ENV === 'production',
   };
 }
 
