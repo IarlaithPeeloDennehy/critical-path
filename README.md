@@ -30,9 +30,9 @@ tool doesn't assume Asana's guarantees.
 
 The `/demo` page, rendered from a committed fixture project:
 
-![Summary: counts, one active and one inactive cycle, the critical path and diagnostics](docs/screenshot-summary.jpg)
+![Summary: counts, one active and one inactive cycle, the critical path and diagnostics](docs/screenshot-summary.png)
 
-![Graph tab: critical-path edges thick and labelled, cycle edges dashed and labelled](docs/screenshot-graph.jpg)
+![Graph tab: critical-path edges thick and labelled, active cycle edges dashed red, inactive cycle edges muted, with the selected task in the details panel](docs/screenshot-graph.png)
 
 ## Quick start
 
