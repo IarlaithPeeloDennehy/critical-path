@@ -1,7 +1,6 @@
 # Critical Path
 
 ![CI](https://github.com/IarlaithPeeloDennehy/critical-path/actions/workflows/ci.yml/badge.svg)
-<!-- TODO(owner): confirm repo owner/name -->
 
 Critical Path reads one Asana project's tasks and their dependencies, builds the dependency graph, and reports
 four things:
