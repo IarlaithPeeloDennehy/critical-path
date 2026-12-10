@@ -53,3 +53,20 @@ test('an allowlist restricts to its members, in any environment', () => {
     expect(isProjectAllowed(config, '3')).toBe(false);
   }
 });
+
+test('VERCEL_ENV=development (vercel env pull / vercel dev) allows any project locally', () => {
+  const config = readConfig({ VERCEL_ENV: 'development', NODE_ENV: 'development' });
+  expect(config.isProduction).toBe(false);
+  expect(isProjectAllowed(config, '123')).toBe(true);
+});
+
+test('VERCEL_ENV=development is still production under next start', () => {
+  const config = readConfig({ VERCEL_ENV: 'development', NODE_ENV: 'production' });
+  expect(config.isProduction).toBe(true);
+});
+
+test('an unknown VERCEL_ENV value fails closed', () => {
+  const config = readConfig({ VERCEL_ENV: 'staging', NODE_ENV: 'development' });
+  expect(config.isProduction).toBe(true);
+  expect(isProjectAllowed(config, '123')).toBe(false);
+});

@@ -249,9 +249,11 @@ The target is Vercel; no `vercel.json` is needed.
 2. Set `ASANA_PAT` and `ALLOWED_PROJECT_GIDS` in the Vercel project's environment variables.
 3. Deploy. The home page links to each allowlisted project, and to `/demo`.
 
-**Fail closed.** Every Vercel deployment, production and preview (any non-empty `VERCEL_ENV`), and any
-`next start` (`NODE_ENV=production`) refuses all projects unless `ALLOWED_PROJECT_GIDS` is set. Local `next dev`
-allows any project, unless a `VERCEL_ENV` value is in its environment (for example in `.env.local`). When the list is set, a gid that isn't on it is refused everywhere.
+**Fail closed.** Every Vercel deployment (any non-empty `VERCEL_ENV` other than `development`: `production`,
+`preview`, and any value Vercel adds later) and any `next start` (`NODE_ENV=production`) refuses all projects
+unless `ALLOWED_PROJECT_GIDS` is set. Local `next dev` allows any project, including with
+`VERCEL_ENV=development`, which `vercel env pull` and `vercel dev` set. When the list is set, a gid that isn't on
+it is refused everywhere.
 
 **Function duration.** One request can take about 77 s in the worst realistic case: three attempts that time out
 (45 s), 30 s of `Retry-After` waits and about 2 s of backoff. If every response arrived just before the 15 s

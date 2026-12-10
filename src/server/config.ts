@@ -16,9 +16,18 @@ export function readConfig(env: Record<string, string | undefined>): Config {
   return {
     token,
     allowlist: gids.length > 0 ? new Set(gids) : null,
-    // Any Vercel deployment (production or preview) counts, as does `next start`. Only `next dev` is open.
-    isProduction: Boolean(env.VERCEL_ENV?.trim()) || env.NODE_ENV === 'production',
+    isProduction: env.NODE_ENV === 'production' || isVercelDeployment(env.VERCEL_ENV),
   };
+}
+
+/**
+ * Deny-list: any non-empty VERCEL_ENV other than `development` counts as a deployment, so `production`,
+ * `preview` and any value Vercel adds later all fail closed. `vercel env pull` and `vercel dev` set
+ * `development`, which stays open for local work.
+ */
+function isVercelDeployment(vercelEnv: string | undefined): boolean {
+  const value = vercelEnv?.trim() ?? '';
+  return value !== '' && value !== 'development';
 }
 
 /** Fails closed: in production an unset allowlist refuses every project. */
