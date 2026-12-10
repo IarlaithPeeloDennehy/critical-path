@@ -83,6 +83,10 @@ export function TaskTable({ rows, selectedId, onSelect, filter, onFilterChange }
     () => (sort ? sortedByOrigin(filtered, sort.key, sort.dir) : filtered),
     [filtered, sort],
   );
+  const outsideCount = useMemo(
+    () => visible.filter((r) => r.origin !== 'project').length,
+    [visible],
+  );
 
   const toggleSort = (key: SortKey) =>
     setSort((current) => {
@@ -125,6 +129,7 @@ export function TaskTable({ rows, selectedId, onSelect, filter, onFilterChange }
       </div>
       <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
         Showing {visible.length} of {rows.length} tasks
+        {outsideCount > 0 && ` (${outsideCount} outside the project)`}
       </p>
       <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
         <table className="w-full min-w-[56rem] border-collapse text-left text-sm">

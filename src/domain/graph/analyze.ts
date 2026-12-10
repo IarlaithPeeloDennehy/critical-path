@@ -36,13 +36,20 @@ export interface ProjectAnalysis {
   cycles: Cycle[];
   criticalPath: CriticalPath;
   diagnostics: Diagnostic[];
-  /** Counts cover project-origin rows only. */
+  /**
+   * Task counts (`taskCount`, `blockedCount`, `deadlockedCount`, `orphanCount`) cover project-origin rows
+   * only. `cycleCount`, `activeCycleCount` and `criticalPathLength` describe the whole graph, so a cycle or
+   * the critical path may include tasks outside the project.
+   */
   summary: {
     taskCount: number;
     cycleCount: number;
     activeCycleCount: number;
+    /** Tasks on the critical path, external ones included. */
     criticalPathLength: number;
+    /** Status `blocked` or `deadlocked` (depth >= 1, or deadlocked), matching the Blocked filter. */
     blockedCount: number;
+    /** The deadlocked subset of `blockedCount`. */
     deadlockedCount: number;
     orphanCount: number;
   };
@@ -65,7 +72,9 @@ export function analyze(graph: DependencyGraph): ProjectAnalysis {
   const nodes = [...graph.nodes.values()];
   const ordered = [
     ...nodes.filter((n) => n.origin === 'project'),
-    ...nodes.filter((n) => n.origin !== 'project').sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+    ...nodes
+      .filter((n) => n.origin !== 'project')
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
   ];
 
   const tasks = ordered.map((node): TaskRow => {
@@ -100,7 +109,8 @@ export function analyze(graph: DependencyGraph): ProjectAnalysis {
       cycleCount: cycles.length,
       activeCycleCount: cycles.filter((c) => c.active).length,
       criticalPathLength: critical.length,
-      blockedCount: projectRows.filter((t) => t.status === 'blocked').length,
+      blockedCount: projectRows.filter((t) => t.status === 'blocked' || t.status === 'deadlocked')
+        .length,
       deadlockedCount: projectRows.filter((t) => t.status === 'deadlocked').length,
       orphanCount: projectRows.filter((t) => t.isOrphan).length,
     },

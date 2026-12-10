@@ -11,8 +11,13 @@ export function SummaryStats({ summary }: { summary: ProjectAnalysis['summary'] 
       'Critical path',
       `${summary.criticalPathLength} ${summary.criticalPathLength === 1 ? 'task' : 'tasks'}`,
     ],
-    ['Blocked', String(summary.blockedCount)],
-    ['Deadlocked', String(summary.deadlockedCount)],
+    // Deadlocked tasks are blocked too; the Blocked filter shows the same rows.
+    [
+      'Blocked',
+      summary.deadlockedCount === 0
+        ? String(summary.blockedCount)
+        : `${summary.blockedCount} (${summary.deadlockedCount} deadlocked)`,
+    ],
     ['Orphaned', String(summary.orphanCount)],
   ];
   return (

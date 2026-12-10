@@ -123,6 +123,16 @@ test('filter buttons use aria-pressed and narrow the rows', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('Showing 1 of 5 tasks');
 });
 
+test('the count line says how many shown rows are outside the project', async () => {
+  const user = userEvent.setup();
+  renderTable();
+  expect(screen.getByRole('status')).toHaveTextContent(
+    /^Showing 5 of 5 tasks \(1 outside the project\)$/,
+  );
+  await user.click(screen.getByRole('button', { name: 'Blocked' }));
+  expect(screen.getByRole('status')).toHaveTextContent(/^Showing 2 of 5 tasks$/);
+});
+
 test('a filter with no matches says so instead of showing an empty table body', async () => {
   const user = userEvent.setup();
   renderTable();

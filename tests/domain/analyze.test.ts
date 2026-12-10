@@ -64,15 +64,16 @@ test('optional fields are omitted rather than undefined', () => {
   expect(a.tasks[0]).not.toHaveProperty('assignee');
 });
 
-test('summary counts only project tasks', () => {
+test('summary counts only project tasks; blocked includes deadlocked', () => {
   const a = analyze(g({ A: ['X'], B: ['A'], C: ['D'], D: ['C'], E: [] }, { external: ['X'] }));
   expect(a.tasks).toHaveLength(6);
   expect(a.summary).toEqual({
     taskCount: 5,
     cycleCount: 1,
     activeCycleCount: 1,
+    // X -> A -> B: the external blocker is on the path, so it counts.
     criticalPathLength: 3,
-    blockedCount: 2,
+    blockedCount: 4,
     deadlockedCount: 2,
     orphanCount: 1,
   });

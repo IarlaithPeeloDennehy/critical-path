@@ -1,4 +1,5 @@
 import { demoProject, loadDemo } from '@/demo/demo-project';
+import { filterRows } from '@/components/task-table/sort-filter';
 
 const { project, analysis } = loadDemo();
 const row = (id: string) => analysis.tasks.find((t) => t.id === id)!;
@@ -91,4 +92,12 @@ test('has a milestone, an empty-named task, and due dates on about half the task
 test('keeps both sides of every project-to-project edge consistent', () => {
   expect(analysis.diagnostics.filter((d) => d.kind === 'asymmetric_edge')).toEqual([]);
   expect(analysis.diagnostics.filter((d) => d.kind === 'not_fetched_reference')).toEqual([]);
+});
+
+test('the summary Blocked count equals the rows the Blocked filter shows', () => {
+  const shown = filterRows(analysis.tasks, 'blocked');
+  expect(analysis.summary.blockedCount).toBe(13);
+  expect(analysis.summary.deadlockedCount).toBe(4);
+  expect(shown).toHaveLength(analysis.summary.blockedCount);
+  expect(shown.every((t) => t.origin === 'project')).toBe(true);
 });
