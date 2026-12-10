@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { createAsanaClient } from '@/lib/asana/client';
 import { mapErrorResponse } from '@/lib/asana/errors';
 import { AsanaProjectSchema, envelope } from '@/lib/asana/schemas';
@@ -155,6 +156,25 @@ test('schema mismatch maps to invalid_response', async () => {
     expect(r.error.kind).toBe('invalid_response');
     if (r.error.kind === 'invalid_response') expect(r.error.issues).toContain('gid');
   }
+});
+
+test('invalid_response details list at most 3 issues, then how many more', async () => {
+  const wide = z.object({ a: z.string(), b: z.string(), c: z.string(), d: z.string(), e: z.string() });
+  const { client } = setup([{ status: 200, body: {} }]);
+  const r = await client.get('/projects/1', {}, wide);
+  if (r.ok || r.error.kind !== 'invalid_response') throw new Error('expected invalid_response');
+  for (const key of ['a', 'b', 'c']) expect(r.error.issues).toContain(`at ${key}`);
+  for (const key of ['d', 'e']) expect(r.error.issues).not.toContain(`at ${key}`);
+  expect(r.error.issues).toMatch(/and 2 more issues$/);
+});
+
+test('invalid_response with 3 or fewer issues has no "more" suffix', async () => {
+  const narrow = z.object({ a: z.string(), b: z.string(), c: z.string() });
+  const { client } = setup([{ status: 200, body: {} }]);
+  const r = await client.get('/projects/1', {}, narrow);
+  if (r.ok || r.error.kind !== 'invalid_response') throw new Error('expected invalid_response');
+  expect(r.error.issues).toContain('at c');
+  expect(r.error.issues).not.toContain('more');
 });
 
 test('non-JSON 200 body maps to invalid_response', async () => {

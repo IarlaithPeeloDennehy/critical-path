@@ -85,6 +85,57 @@ test.each([
   expect(screen.getByText(text)).toBeInTheDocument();
 });
 
+test.each([
+  [
+    'upstream',
+    { kind: 'upstream', status: 400, message: 'Bad offset.' },
+    'Try again. Details: 400 Bad offset.',
+  ],
+  ['network', { kind: 'network', cause: 'Timed out!' }, 'Try again. Details: Timed out!'],
+  ['invalid_response', { kind: 'invalid_response', issues: 'x?' }, 'Try again. Details: x?'],
+] as Array<[string, LoadError, string]>)(
+  '%s details ending in punctuation are not doubled',
+  (_, error, text) => {
+    render(<LoadErrorView error={error} />);
+    expect(screen.getByText(text)).toBeInTheDocument();
+  },
+);
+
+const visitorCopy =
+  'This deployment only analyses its example projects. Run it locally with your own token to analyse yours (see the README).';
+
+test('in production, project_not_allowed speaks to the visitor, not the operator', () => {
+  render(<LoadErrorView error={{ kind: 'project_not_allowed' }} isProduction />);
+  expect(
+    screen.getByRole('heading', { level: 1, name: "This project isn't enabled here" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText(visitorCopy)).toBeInTheDocument();
+  expect(screen.queryByText(/ALLOWED_PROJECT_GIDS/)).not.toBeInTheDocument();
+});
+
+test('in production, missing_token speaks to the visitor, not the operator', () => {
+  render(<LoadErrorView error={{ kind: 'missing_token' }} isProduction />);
+  expect(
+    screen.getByRole('heading', { level: 1, name: "Asana projects can't be loaded here" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      'This deployment has no Asana connection. Try the demo, or run it locally with your own token (see the README).',
+    ),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/ASANA_PAT/)).not.toBeInTheDocument();
+});
+
+test('outside production, both keep the operator instructions', () => {
+  const { unmount } = render(
+    <LoadErrorView error={{ kind: 'project_not_allowed' }} isProduction={false} />,
+  );
+  expect(screen.getByText('Add its ID to ALLOWED_PROJECT_GIDS.')).toBeInTheDocument();
+  unmount();
+  render(<LoadErrorView error={{ kind: 'missing_token' }} isProduction={false} />);
+  expect(screen.getByText('Set ASANA_PAT in .env.local (see .env.example).')).toBeInTheDocument();
+});
+
 test('links back to the home page', () => {
   render(<LoadErrorView error={{ kind: 'truncated' }} />);
   expect(screen.getByRole('link', { name: /Back to home/ })).toHaveAttribute('href', '/');

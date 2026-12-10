@@ -12,9 +12,22 @@ function retryCopy(retryAfterSeconds: number): string {
   return `Try again in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`;
 }
 
-function copyFor(error: LoadError): Copy {
+/** Ends `text` with a full stop unless it already ends in sentence punctuation. */
+function sentence(text: string): string {
+  return /[.!?…]$/.test(text.trimEnd()) ? text.trimEnd() : `${text}.`;
+}
+
+const RUN_LOCALLY = 'run it locally with your own token';
+
+function copyFor(error: LoadError, isProduction: boolean): Copy {
   switch (error.kind) {
     case 'missing_token':
+      if (isProduction) {
+        return {
+          headline: "Asana projects can't be loaded here",
+          next: `This deployment has no Asana connection. Try the demo, or ${RUN_LOCALLY} (see the README).`,
+        };
+      }
       return {
         headline: 'No Asana token configured',
         next: 'Set ASANA_PAT in .env.local (see .env.example).',
@@ -31,6 +44,12 @@ function copyFor(error: LoadError): Copy {
         next: "Check the project ID, and that this token's user can see it.",
       };
     case 'project_not_allowed':
+      if (isProduction) {
+        return {
+          headline: "This project isn't enabled here",
+          next: `This deployment only analyses its example projects. Run it locally with your own token to analyse yours (see the README).`,
+        };
+      }
       return {
         headline: "This project isn't enabled here",
         next: 'Add its ID to ALLOWED_PROJECT_GIDS.',
@@ -59,17 +78,35 @@ function copyFor(error: LoadError): Copy {
       const details = [error.status, error.phrase ?? error.message]
         .filter((p) => p !== undefined)
         .join(' ');
-      return { headline: "Couldn't load from Asana", next: `Try again. Details: ${details}.` };
+      return {
+        headline: "Couldn't load from Asana",
+        next: `Try again. Details: ${sentence(details)}`,
+      };
     }
     case 'network':
-      return { headline: "Couldn't load from Asana", next: `Try again. Details: ${error.cause}.` };
+      return {
+        headline: "Couldn't load from Asana",
+        next: `Try again. Details: ${sentence(error.cause)}`,
+      };
     case 'invalid_response':
-      return { headline: "Couldn't load from Asana", next: `Try again. Details: ${error.issues}.` };
+      return {
+        headline: "Couldn't load from Asana",
+        next: `Try again. Details: ${sentence(error.issues)}`,
+      };
   }
 }
 
-export function LoadErrorView({ error }: { error: LoadError }) {
-  const { headline, next } = copyFor(error);
+interface LoadErrorViewProps {
+  error: LoadError;
+  /**
+   * Set by the server page from the config. In production the visitor isn't the operator, so setup errors
+   * get visitor-facing copy instead of environment-variable instructions.
+   */
+  isProduction?: boolean;
+}
+
+export function LoadErrorView({ error, isProduction = false }: LoadErrorViewProps) {
+  const { headline, next } = copyFor(error, isProduction);
   return (
     <div className="max-w-xl space-y-3">
       <h1 className="text-2xl font-semibold tracking-tight">{headline}</h1>

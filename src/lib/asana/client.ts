@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { prettifyError } from 'zod';
+import { prettifyError, ZodError } from 'zod';
 import { err, ok, type Result } from '@/lib/result';
 import { mapErrorResponse, type AsanaError } from './errors';
 
@@ -30,6 +30,17 @@ async function readJson(response: Response): Promise<unknown> {
   } catch {
     return undefined;
   }
+}
+
+const MAX_ISSUES_SHOWN = 3;
+
+/** The first few schema issues, so one bad page of 100 tasks doesn't produce hundreds of lines. */
+function describeIssues(error: ZodError): string {
+  const { issues } = error;
+  const shown = prettifyError(new ZodError(issues.slice(0, MAX_ISSUES_SHOWN)));
+  const rest = issues.length - MAX_ISSUES_SHOWN;
+  return rest > 0 ? `${shown}
+and ${rest} more ${rest === 1 ? 'issue' : 'issues'}` : shown;
 }
 
 export function createAsanaClient(options: AsanaClientOptions): AsanaClient {
@@ -71,7 +82,7 @@ export function createAsanaClient(options: AsanaClientOptions): AsanaClient {
 
       if (response.ok) {
         const parsed = schema.safeParse(await readJson(response));
-        return parsed.success ? ok(parsed.data) : err({ kind: 'invalid_response', issues: prettifyError(parsed.error) });
+        return parsed.success ? ok(parsed.data) : err({ kind: 'invalid_response', issues: describeIssues(parsed.error) });
       }
 
       const mapped = mapErrorResponse(response.status, await readJson(response), response.headers.get('retry-after'));

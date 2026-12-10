@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { AnalysisView } from '@/components/analysis-view';
 import { LoadErrorView } from '@/components/load-error-view';
+import { readConfig } from '@/server/config';
 import { loadProjectFromEnv } from '@/server/load-project';
 
 export default function ProjectPage({ params }: PageProps<'/p/[gid]'>) {
@@ -17,6 +18,9 @@ async function ProjectAnalysis({ params }: { params: PageProps<'/p/[gid]'>['para
   await connection();
   const { gid } = await params;
   const result = await loadProjectFromEnv(gid);
-  if (!result.ok) return <LoadErrorView error={result.error} />;
+  if (!result.ok) {
+    const { isProduction } = readConfig(process.env);
+    return <LoadErrorView error={result.error} isProduction={isProduction} />;
+  }
   return <AnalysisView project={result.value.project} analysis={result.value.analysis} />;
 }
