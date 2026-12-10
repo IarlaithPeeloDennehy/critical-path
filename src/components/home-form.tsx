@@ -1,15 +1,17 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
 const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400';
 
 interface Props {
   invalid?: boolean;
-  allowedGids?: string[];
+  /** Rendered between the form and the demo link: the enabled projects, if any. */
+  projects?: ReactNode;
 }
 
 /** Plain GET form: works without JavaScript via the /open redirect. */
-export function HomeForm({ invalid = false, allowedGids = [] }: Props) {
+export function HomeForm({ invalid = false, projects }: Props) {
   return (
     <div className="max-w-xl space-y-8">
       <form action="/open" method="get" className="space-y-3">
@@ -47,25 +49,7 @@ export function HomeForm({ invalid = false, allowedGids = [] }: Props) {
         </button>
       </form>
 
-      {allowedGids.length > 0 && (
-        <section aria-labelledby="allowed-heading" className="space-y-2">
-          <h2 id="allowed-heading" className="text-sm font-semibold">
-            Enabled projects
-          </h2>
-          <ul className="space-y-1 text-sm">
-            {allowedGids.map((gid) => (
-              <li key={gid}>
-                <Link
-                  href={`/p/${gid}`}
-                  className={`rounded-sm text-blue-800 underline underline-offset-2 dark:text-blue-300 ${focusRing}`}
-                >
-                  Project {gid}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {projects}
 
       <p className="text-sm">
         No Asana access?{' '}
@@ -78,5 +62,29 @@ export function HomeForm({ invalid = false, allowedGids = [] }: Props) {
         .
       </p>
     </div>
+  );
+}
+
+/** Links to the projects this deployment allows. */
+export function EnabledProjects({ projects }: { projects: Array<{ gid: string; name: string }> }) {
+  if (projects.length === 0) return null;
+  return (
+    <section aria-labelledby="allowed-heading" className="space-y-2">
+      <h2 id="allowed-heading" className="text-sm font-semibold">
+        Enabled projects
+      </h2>
+      <ul className="space-y-1 text-sm">
+        {projects.map(({ gid, name }) => (
+          <li key={gid}>
+            <Link
+              href={`/p/${gid}`}
+              className={`rounded-sm text-blue-800 underline underline-offset-2 dark:text-blue-300 ${focusRing}`}
+            >
+              {name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

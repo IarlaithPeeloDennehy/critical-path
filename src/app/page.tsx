@@ -1,7 +1,8 @@
 import { Suspense } from 'react';
 import { connection } from 'next/server';
-import { HomeForm } from '@/components/home-form';
+import { EnabledProjects, HomeForm } from '@/components/home-form';
 import { readConfig } from '@/server/config';
+import { allowedProjectNames, fallbackProjectName } from '@/server/project-names';
 
 export default function Home({ searchParams }: PageProps<'/'>) {
   return (
@@ -11,6 +12,10 @@ export default function Home({ searchParams }: PageProps<'/'>) {
         <p className="text-zinc-700 dark:text-zinc-300">
           Paste an Asana project to see its dependency cycles, what is blocked, and the longest
           chain of work that is left.
+        </p>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Dependencies are a paid Asana feature, so the project needs a workspace on a paid plan or
+          trial.
         </p>
       </div>
       <Suspense fallback={<HomeForm />}>
@@ -29,5 +34,26 @@ async function HomeRequestTime({ searchParams }: { searchParams: PageProps<'/'>[
     allowlist === null
       ? []
       : [...allowlist].sort((a, b) => a.length - b.length || a.localeCompare(b));
-  return <HomeForm invalid={error === 'invalid'} allowedGids={allowed} />;
+  const unnamed = allowed.map((gid) => ({ gid, name: fallbackProjectName(gid) }));
+  return (
+    <HomeForm
+      invalid={error === 'invalid'}
+      projects={
+        allowed.length > 0 && (
+          // The form doesn't wait for Asana: the gids show first, then their names stream in.
+          <Suspense fallback={<EnabledProjects projects={unnamed} />}>
+            <NamedProjects gids={allowed} />
+          </Suspense>
+        )
+      }
+    />
+  );
+}
+
+async function NamedProjects({ gids }: { gids: string[] }) {
+  // allowedProjectNames doesn't reject, but the home page must never show an error.
+  const projects = await allowedProjectNames(gids).catch(() =>
+    gids.map((gid) => ({ gid, name: fallbackProjectName(gid) })),
+  );
+  return <EnabledProjects projects={projects} />;
 }
