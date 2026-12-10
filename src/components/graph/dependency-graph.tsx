@@ -25,8 +25,9 @@ export interface DependencyGraphProps {
 
 const nodeTypes = { task: TaskNode };
 
-// Colour is never the only signal: critical edges are thick and labelled "critical",
-// cycle edges are dashed and labelled "cycle".
+// Colour is never the only signal: critical edges are thick and labelled "critical", active cycle
+// edges are dashed and labelled "cycle", and inactive cycle edges are thin, finely dashed and
+// labelled "cycle (inactive)".
 const EDGE_STYLE = { stroke: 'light-dark(#52525b, #a1a1aa)', strokeWidth: 1.5 };
 const CRITICAL_STYLE = { stroke: 'light-dark(#1d4ed8, #93c5fd)', strokeWidth: 5 };
 const CYCLE_STYLE = {
@@ -34,10 +35,25 @@ const CYCLE_STYLE = {
   strokeWidth: 2.5,
   strokeDasharray: '8 5',
 };
+const INACTIVE_CYCLE_STYLE = {
+  stroke: 'light-dark(#71717a, #a1a1aa)',
+  strokeWidth: 1.5,
+  strokeDasharray: '3 4',
+};
+
+function edgeStyle(edge: LayoutEdge) {
+  if (edge.inActiveCycle) return CYCLE_STYLE;
+  if (edge.onCriticalPath) return CRITICAL_STYLE;
+  if (edge.inCycle) return INACTIVE_CYCLE_STYLE;
+  return EDGE_STYLE;
+}
 
 function toFlowEdge(edge: LayoutEdge): Edge {
-  const labels = [edge.onCriticalPath && 'critical', edge.inCycle && 'cycle'].filter(Boolean);
-  const style = edge.inCycle ? CYCLE_STYLE : edge.onCriticalPath ? CRITICAL_STYLE : EDGE_STYLE;
+  const labels = [
+    edge.onCriticalPath && 'critical',
+    edge.inCycle && (edge.inActiveCycle ? 'cycle' : 'cycle (inactive)'),
+  ].filter(Boolean);
+  const style = edgeStyle(edge);
   return {
     id: edge.id,
     source: edge.source,

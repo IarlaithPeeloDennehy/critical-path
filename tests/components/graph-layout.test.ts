@@ -87,6 +87,32 @@ test('cycle edges are flagged and layout does not throw on cycles', () => {
   expect(edges.find((e) => e.target === 'd')?.inCycle).toBe(false);
 });
 
+test('cycle edges say whether their cycle is still active', () => {
+  const analysis = analysisOf([
+    // Active: a -> b -> c -> a, all incomplete.
+    task('a', ['c']),
+    task('b', ['a']),
+    task('c', ['b']),
+    // Inactive: x -> y -> z -> x, with x completed.
+    task('x', ['z'], true),
+    task('y', ['x']),
+    task('z', ['y']),
+  ]);
+  const { edges } = layoutGraph(analysis);
+  const flag = (id: string) => edges.find((e) => e.id === id)!;
+  for (const id of ['a->b', 'b->c', 'c->a']) {
+    expect(flag(id)).toMatchObject({ inCycle: true, inActiveCycle: true });
+  }
+  for (const id of ['x->y', 'y->z', 'z->x']) {
+    expect(flag(id)).toMatchObject({ inCycle: true, inActiveCycle: false });
+  }
+});
+
+test('edges outside any cycle are not in an active cycle', () => {
+  const { edges } = layoutGraph(analysisOf([task('a'), task('b', ['a'])]));
+  expect(edges[0]).toMatchObject({ inCycle: false, inActiveCycle: false });
+});
+
 test('self-reference does not throw', () => {
   expect(() => layoutGraph(analysisOf([task('a', ['a'])]))).not.toThrow();
 });

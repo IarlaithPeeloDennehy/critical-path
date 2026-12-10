@@ -22,6 +22,8 @@ export interface LayoutEdge {
   target: TaskId;
   onCriticalPath: boolean;
   inCycle: boolean;
+  /** In a cycle that still deadlocks open work. False for inactive cycles and non-cycle edges. */
+  inActiveCycle: boolean;
 }
 
 /**
@@ -39,6 +41,8 @@ export function layoutGraph(analysis: ProjectAnalysis): {
   const path = analysis.criticalPath.path;
   for (let i = 0; i + 1 < path.length; i++) criticalPairs.add(`${path[i]}\u0000${path[i + 1]}`);
 
+  const activeCycles = new Set(analysis.cycles.filter((c) => c.active).map((c) => c.id));
+
   const edges: LayoutEdge[] = [];
   for (const row of analysis.tasks) {
     for (const blockedId of row.blocks) {
@@ -47,13 +51,14 @@ export function layoutGraph(analysis: ProjectAnalysis): {
       // Deliberately coarse: any edge whose ends share a cycle component is a cycle edge,
       // rather than only edges on the cycle's witness loop. A chord inside a strongly
       // connected component is part of the knot too, so it is marked the same way.
-      const inCycle = row.cycleIds.some((id) => blocked.cycleIds.includes(id));
+      const shared = row.cycleIds.filter((id) => blocked.cycleIds.includes(id));
       edges.push({
         id: `${row.id}->${blockedId}`,
         source: row.id,
         target: blockedId,
         onCriticalPath: criticalPairs.has(`${row.id}\u0000${blockedId}`),
-        inCycle,
+        inCycle: shared.length > 0,
+        inActiveCycle: shared.some((id) => activeCycles.has(id)),
       });
     }
   }
