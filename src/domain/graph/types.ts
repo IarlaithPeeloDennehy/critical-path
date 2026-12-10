@@ -18,6 +18,8 @@ export interface ExternalTaskInput {
   status: 'resolved' | 'inaccessible' | 'not_fetched';
   name?: string;
   completed?: boolean;
+  /** Used only to break critical-path ties, as for project tasks. */
+  dueOn?: string;
   url?: string;
 }
 

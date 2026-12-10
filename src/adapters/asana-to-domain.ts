@@ -23,6 +23,7 @@ export function toExternalInput(lookup: ExternalLookup): ExternalTaskInput {
   if (lookup.status !== 'resolved') return { id: lookup.gid, status: lookup.status };
   const { task } = lookup;
   const input: ExternalTaskInput = { id: lookup.gid, status: 'resolved', name: task.name, completed: task.completed };
+  if (task.due_on) input.dueOn = task.due_on;
   if (task.permalink_url) input.url = task.permalink_url;
   return input;
 }

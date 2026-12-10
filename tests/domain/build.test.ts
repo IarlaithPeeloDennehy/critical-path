@@ -68,6 +68,18 @@ test('resolved external becomes an external node with its status', () => {
   expect(graph.diagnostics).toEqual([{ kind: 'external_reference', from: 'A', to: 'X' }]);
 });
 
+test('a resolved external keeps its due date; one without a date omits it', () => {
+  const graph = buildGraph(
+    [t('A', { dependsOn: ['X', 'Y'] })],
+    [
+      { id: 'X', status: 'resolved', name: 'X', completed: false, dueOn: '2026-02-01' },
+      { id: 'Y', status: 'resolved', name: 'Y', completed: false },
+    ],
+  );
+  expect(graph.nodes.get('X')).toHaveProperty('dueOn', '2026-02-01');
+  expect(graph.nodes.get('Y')).not.toHaveProperty('dueOn');
+});
+
 test('inaccessible and missing externals become unknown nodes', () => {
   const graph = buildGraph(
     [t('A', { dependsOn: ['X', 'Y', 'Z'] })],

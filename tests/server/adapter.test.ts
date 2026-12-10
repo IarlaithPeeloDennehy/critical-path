@@ -53,6 +53,21 @@ test('null and missing optional fields are omitted entirely', () => {
   ]);
 });
 
+test('a resolved external carries its due date; a null one is omitted', () => {
+  const dated = parse({ gid: '9', name: 'Ext', completed: false, due_on: '2026-02-01' });
+  expect(toExternalInput({ gid: '9', status: 'resolved', task: dated })).toEqual({
+    id: '9',
+    status: 'resolved',
+    name: 'Ext',
+    completed: false,
+    dueOn: '2026-02-01',
+  });
+  const undated = parse({ gid: '9', name: 'Ext', completed: false, due_on: null });
+  expect(toExternalInput({ gid: '9', status: 'resolved', task: undated })).not.toHaveProperty(
+    'dueOn',
+  );
+});
+
 test('resolved externals carry name, completion and url; others carry only id and status', () => {
   const task = parse({
     gid: '9',

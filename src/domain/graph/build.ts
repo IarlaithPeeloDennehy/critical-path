@@ -108,6 +108,7 @@ export function buildGraph(
         completed: ext.completed ?? 'unknown',
         origin: 'external',
         isMilestone: false,
+        ...(ext.dueOn !== undefined && { dueOn: ext.dueOn }),
         ...(ext.url !== undefined && { url: ext.url }),
       });
     } else {
